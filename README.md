@@ -5,14 +5,14 @@ lessons, flashcard-style vocabulary, and quizzes.
 
 ## Stack
 - **Mobile**: React Native (Expo) + TypeScript
-- **Backend**: Node.js + Express + TypeScript
+- - **Backend**: Spring Boot (Java) + Maven
 - **Database**: PostgreSQL
 - **Auth**: JWT (email/password, bcrypt-hashed)
 
 ## Project structure
 ```
 multilingo/
-  backend/     Express API, PostgreSQL access, JWT auth
+  backend/     Spring Boot API, PostgreSQL access, JWT auth
   mobile/      Expo React Native app
 ```
 
