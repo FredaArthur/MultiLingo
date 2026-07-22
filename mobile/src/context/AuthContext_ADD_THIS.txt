@@ -1,0 +1,15 @@
+// 1. Add this line to the AuthContextValue interface, anywhere among the other functions:
+  refreshUser: () => Promise<void>;
+
+// 2. Add this function anywhere inside AuthProvider, alongside login/register/etc:
+  async function refreshUser() {
+    try {
+      const { data } = await apiClient.get("/users/me");
+      await AsyncStorage.setItem("user", JSON.stringify(data.user));
+      setUser(data.user);
+    } catch {
+      // Non-fatal — dashboard just shows slightly stale stats until the next successful refresh.
+    }
+  }
+
+// 3. Add `refreshUser` to the value object passed into <AuthContext.Provider value={{ ... }}>
