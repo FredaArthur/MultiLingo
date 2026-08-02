@@ -5,18 +5,47 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "backgroundColor": "#0B1437"
-    },
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#0B1437",
     "assetBundlePatterns": ["**/*"],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "MultiLingo uses your microphone to help you practise pronunciation and record phrases.",
+        "NSCameraUsageDescription": "MultiLingo uses your camera to take a profile photo.",
+        "NSPhotoLibraryUsageDescription": "MultiLingo accesses your photo library so you can set a profile picture."
+      }
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B1437"
       }
     },
-    "plugins": ["expo-font"]
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B1437",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow MultiLingo to access your microphone so you can record your voice and practise pronunciation.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow MultiLingo to access your photos so you can set a profile picture.",
+          "cameraPermission": "Allow MultiLingo to use your camera to take a profile photo."
+        }
+      ],
+      "expo-font"
+    ]
   }
 }

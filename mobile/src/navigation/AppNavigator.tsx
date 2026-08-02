@@ -1,11 +1,11 @@
 import React from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
-
+import { MultiLingoIcon } from "../components/MultiLingoLogo";
 import SplashScreen from "../screens/SplashScreen";
 import LoginScreen from "../screens/LoginScreen";
 import RegisterScreen from "../screens/RegisterScreen";
@@ -32,6 +32,22 @@ import WordGameScreen from "../screens/WordGameScreen";
 
 const Stack = createNativeStackNavigator<any>();
 
+// react-navigation v6's ScreenComponentType union (ComponentType<{}> |
+// ComponentType<...>) doesn't resolve under TypeScript 6.0's stricter
+// contravariance checks. All of these are real screen components, so unwrap
+// them to ComponentType<any> to keep the navigator wiring type-checking.
+const asScreen = (c: React.ComponentType<any>): React.ComponentType<any> => c;
+
+function HeaderTitle({ title }: { title: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <MultiLingoIcon width={22} />
+      <Text style={{ color: colors.pearl, fontSize: 17, fontWeight: "600" }}>{title}</Text>
+    </View>
+  );
+}
+
 export default function AppNavigator() {
   const { user, loading, onboarded } = useAuth();
   const { colors } = useTheme();
@@ -56,36 +72,36 @@ export default function AppNavigator() {
       <Stack.Navigator screenOptions={screenOptions}>
         {!user ? (
           <>
-            <Stack.Screen name="Splash" component={SplashScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} options={{ title: "" }} />
-            <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} options={{ title: "" }} />
+            <Stack.Screen name="Splash" component={asScreen(SplashScreen)} options={{ headerShown: false }} />
+            <Stack.Screen name="Login" component={asScreen(LoginScreen)} options={{ headerShown: false }} />
+            <Stack.Screen name="Register" component={asScreen(RegisterScreen)} options={{ headerShown: false }} />
+            <Stack.Screen name="ForgotPassword" component={asScreen(ForgotPasswordScreen)} options={{ title: "" }} />
+            <Stack.Screen name="ResetPassword" component={asScreen(ResetPasswordScreen)} options={{ title: "" }} />
           </>
         ) : !onboarded ? (
           <>
-            <Stack.Screen name="LanguagePicker" component={LanguagePickerScreen} options={{ title: "" }} />
-            <Stack.Screen name="DailyGoal" component={DailyGoalScreen} options={{ title: "" }} />
+            <Stack.Screen name="LanguagePicker" component={asScreen(LanguagePickerScreen)} options={{ title: "" }} />
+            <Stack.Screen name="DailyGoal" component={asScreen(DailyGoalScreen)} options={{ title: "" }} />
           </>
         ) : (
           <>
             {/* Orb-reachable top-level screens */}
-            <Stack.Screen name="Dashboard" component={DashboardScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="SkillTree" component={SkillTreeScreen} options={{ title: "Skill Tree" }} />
-            <Stack.Screen name="Translate" component={TranslateScreen} options={{ title: "Translate" }} />
-            <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ title: "Leaderboard" }} />
-            <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: "Profile" }} />
+            <Stack.Screen name="Dashboard" component={asScreen(DashboardScreen)} options={{ headerShown: false }} />
+            <Stack.Screen name="SkillTree" component={asScreen(SkillTreeScreen)} options={{ headerTitle: () => <HeaderTitle title="Skill Tree" /> }} />
+            <Stack.Screen name="Translate" component={asScreen(TranslateScreen)} options={{ headerTitle: () => <HeaderTitle title="Translate" /> }} />
+            <Stack.Screen name="Leaderboard" component={asScreen(LeaderboardScreen)} options={{ headerTitle: () => <HeaderTitle title="Leaderboard" /> }} />
+            <Stack.Screen name="Profile" component={asScreen(ProfileScreen)} options={{ headerTitle: () => <HeaderTitle title="Profile" /> }} />
 
             {/* Drill-down screens (no orb) */}
-            <Stack.Screen name="LessonPlayer" component={LessonPlayerScreen} options={{ title: "Lesson" }} />
-            <Stack.Screen name="Listening" component={ListeningScreen} options={{ title: "Listening" }} />
-            <Stack.Screen name="Speaking" component={SpeakingScreen} options={{ title: "Speaking" }} />
-            <Stack.Screen name="CulturalCard" component={CulturalCardScreen} options={{ title: "Culture" }} />
-            <Stack.Screen name="StoryMode" component={StoryModeScreen} options={{ title: "Story Mode" }} />
-            <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
-            <Stack.Screen name="Account" component={AccountScreen} options={{ title: "Account" }} />
-            <Stack.Screen name="About" component={AboutScreen} options={{ title: "About MultiLingo" }} />
-            <Stack.Screen name="WordGame" component={WordGameScreen} options={{ title: "Word Builder" }} />
+            <Stack.Screen name="LessonPlayer" component={asScreen(LessonPlayerScreen)} options={{ title: "Lesson" }} />
+            <Stack.Screen name="Listening" component={asScreen(ListeningScreen)} options={{ title: "Listening" }} />
+            <Stack.Screen name="Speaking" component={asScreen(SpeakingScreen)} options={{ title: "Speaking" }} />
+            <Stack.Screen name="CulturalCard" component={asScreen(CulturalCardScreen)} options={{ title: "Culture" }} />
+            <Stack.Screen name="StoryMode" component={asScreen(StoryModeScreen)} options={{ title: "Story Mode" }} />
+            <Stack.Screen name="Settings" component={asScreen(SettingsScreen)} options={{ title: "Settings" }} />
+            <Stack.Screen name="Account" component={asScreen(AccountScreen)} options={{ title: "Account" }} />
+            <Stack.Screen name="About" component={asScreen(AboutScreen)} options={{ title: "About MultiLingo" }} />
+            <Stack.Screen name="WordGame" component={asScreen(WordGameScreen)} options={{ title: "Word Builder" }} />
           </>
         )}
       </Stack.Navigator>

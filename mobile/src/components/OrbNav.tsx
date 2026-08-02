@@ -90,7 +90,7 @@ export default function OrbNav({ active, onNavigate, onLongPressSettings, isPrem
         <Ionicons name="globe-outline" size={24} color={colors.navy} />
         {isPremium && (
           <View style={styles.crownBadge}>
-            <Text style={{ fontSize: 9 }}>👑</Text>
+            <Ionicons name="medal" size={9} color={colors.gold} />
           </View>
         )}
       </TouchableOpacity>

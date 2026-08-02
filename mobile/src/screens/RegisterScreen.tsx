@@ -6,6 +6,7 @@ import { Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen, Input, PrimaryButton, GhostButton, Divider } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { MultiLingoIcon } from "../components/MultiLingoLogo";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Register">;
 
@@ -37,6 +38,7 @@ export default function RegisterScreen({ navigation }: Props) {
   return (
     <Screen>
       <View style={styles.header}>
+        <MultiLingoIcon width={52} />
         <Text style={styles.title}>Create account</Text>
         <Text style={styles.subtitle}>Join 50,000+ Ghanaian learners</Text>
       </View>
@@ -60,7 +62,7 @@ export default function RegisterScreen({ navigation }: Props) {
 function makeStyles(colors: Palette) {
   return StyleSheet.create({
   header: { alignItems: "center", marginBottom: 24, marginTop: 24 },
-  title: { fontSize: 22, fontWeight: "600", color: colors.pearl },
+  title: { fontSize: 22, fontWeight: "600", color: colors.pearl, marginTop: 10 },
   subtitle: { fontSize: 13, color: colors.slate, marginTop: 4 },
   switchText: { textAlign: "center", marginTop: 24, color: colors.slate, fontSize: 13 },
 });

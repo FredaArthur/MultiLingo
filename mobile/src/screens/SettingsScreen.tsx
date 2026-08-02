@@ -1,19 +1,15 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 import { Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { LanguageCode } from "../types";
+import { LANGUAGE_META } from "../constants/languages";
 
-const LANGUAGES: { code: LanguageCode; name: string; flag: string }[] = [
-  { code: "twi", name: "Twi", flag: "🇬🇭" },
-  { code: "ga", name: "Ga", flag: "🌊" },
-  { code: "ewe", name: "Ewe", flag: "⚡" },
-  { code: "dagbani", name: "Dagbani", flag: "🌿" },
-  { code: "hausa", name: "Hausa", flag: "🏛" },
-];
+const LANGUAGES = Object.values(LANGUAGE_META);
 
 function ToggleRow({
   label,
@@ -75,9 +71,13 @@ export default function SettingsScreen() {
         {saving ? (
           <ActivityIndicator size="small" color={colors.gold} />
         ) : (
-          <Text style={[styles.value, { color: colors.gold }]}>
-            {activeLanguage ? `${activeLanguage.flag} ${activeLanguage.name}` : "Not set"} {pickerOpen ? "▲" : "▼"}
-          </Text>
+          <View style={styles.valueRow}>
+            {activeLanguage && <Ionicons name={activeLanguage.icon} size={14} color={colors.gold} />}
+            <Text style={[styles.value, { color: colors.gold }]}>
+              {activeLanguage ? activeLanguage.name : "Not set"}
+            </Text>
+            <Ionicons name={pickerOpen ? "chevron-up" : "chevron-down"} size={14} color={colors.slate} />
+          </View>
         )}
       </TouchableOpacity>
 
@@ -85,10 +85,11 @@ export default function SettingsScreen() {
         <View style={styles.picker}>
           {LANGUAGES.map((lang) => (
             <TouchableOpacity key={lang.code} style={styles.pickerRow} onPress={() => handlePick(lang.code)}>
-              <Text style={styles.pickerText}>
-                {lang.flag} {lang.name}
-              </Text>
-              {lang.code === user?.selected_language && <Text style={{ color: colors.gold }}>✓</Text>}
+              <View style={styles.valueRow}>
+                <Ionicons name={lang.icon} size={16} color={colors.gold} />
+                <Text style={styles.pickerText}>{lang.name}</Text>
+              </View>
+              {lang.code === user?.selected_language && <Ionicons name="checkmark" size={16} color={colors.gold} />}
             </TouchableOpacity>
           ))}
         </View>
@@ -132,6 +133,7 @@ function makeStyles(colors: Palette) {
     },
     label: { fontSize: 13, color: colors.pearl },
     value: { fontSize: 12, color: colors.slate },
+    valueRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     picker: {
       backgroundColor: colors.overlayWhite05,
       borderRadius: 10,

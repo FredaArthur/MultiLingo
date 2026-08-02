@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Ionicons } from "@expo/vector-icons";
 import { AuthStackParamList } from "../types";
 import { radius, Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
@@ -11,9 +12,9 @@ import { useAuth } from "../context/AuthContext";
 type Props = NativeStackScreenProps<AuthStackParamList, "DailyGoal">;
 
 const GOALS = [
-  { key: "casual", icon: "🌱", label: "Casual · 5 min/day", sub: "Great for beginners" },
-  { key: "regular", icon: "🔥", label: "Regular · 10 min/day", sub: "Most popular" },
-  { key: "intense", icon: "⚡", label: "Intense · 20 min/day", sub: "For fast learners" },
+  { key: "casual", icon: "leaf-outline" as const, label: "Casual · 5 min/day", sub: "Great for beginners" },
+  { key: "regular", icon: "flame-outline" as const, label: "Regular · 10 min/day", sub: "Most popular" },
+  { key: "intense", icon: "flash-outline" as const, label: "Intense · 20 min/day", sub: "For fast learners" },
 ];
 
 export default function DailyGoalScreen({ route }: Props) {
@@ -47,13 +48,13 @@ export default function DailyGoalScreen({ route }: Props) {
               onPress={() => setSelected(g.key)}
             >
               <View style={styles.iconBox}>
-                <Text style={{ fontSize: 16 }}>{g.icon}</Text>
+                <Ionicons name={g.icon} size={16} color={colors.gold} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.label}>{g.label}</Text>
                 <Text style={styles.sub}>{g.sub}</Text>
               </View>
-              {isSelected && <Text style={{ color: colors.gold }}>✓</Text>}
+              {isSelected && <Ionicons name="checkmark" size={18} color={colors.gold} />}
             </TouchableOpacity>
           );
         })}

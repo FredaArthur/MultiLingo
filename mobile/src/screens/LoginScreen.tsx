@@ -8,6 +8,7 @@ import { Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen, Input, PrimaryButton, GhostButton, Divider } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { MultiLingoIcon } from "../components/MultiLingoLogo";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -62,6 +63,7 @@ export default function LoginScreen({ navigation }: Props) {
   return (
     <Screen>
       <View style={styles.header}>
+        <MultiLingoIcon width={52} />
         <Text style={styles.title}>Welcome back</Text>
         <Text style={styles.subtitle}>Continue your language journey</Text>
       </View>
@@ -89,7 +91,7 @@ export default function LoginScreen({ navigation }: Props) {
 function makeStyles(colors: Palette) {
   return StyleSheet.create({
   header: { alignItems: "center", marginBottom: 24, marginTop: 40 },
-  title: { fontSize: 22, fontWeight: "600", color: colors.pearl },
+  title: { fontSize: 22, fontWeight: "600", color: colors.pearl, marginTop: 10 },
   subtitle: { fontSize: 13, color: colors.slate, marginTop: 4 },
   forgot: { fontSize: 12, color: colors.gold, textAlign: "right", marginBottom: 16 },
   switchText: { textAlign: "center", marginTop: 24, color: colors.slate, fontSize: 13 },

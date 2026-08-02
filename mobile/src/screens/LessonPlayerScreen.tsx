@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Audio } from "expo-av";
 import { LearningStackParamList, QuizQuestion, VocabularyItem } from "../types";
 import { radius, Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
 import { apiClient, AUDIO_BASE_URL } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { playRemoteAudio } from "../utils/audio";
 
 type Props = NativeStackScreenProps<LearningStackParamList, "LessonPlayer">;
 type Phase = "teach" | "quiz";
@@ -196,25 +197,15 @@ useEffect(() => {
           {item.audio_url && (
             <TouchableOpacity
               style={styles.audioSmallBtn}
-              onPress={async () => {
-                try {
-                  const { sound } = await Audio.Sound.createAsync({ uri: `${AUDIO_BASE_URL}${item.audio_url}` });
-                  await sound.playAsync();
-                  sound.setOnPlaybackStatusUpdate((status) => {
-                    if (status.isLoaded && status.didJustFinish) sound.unloadAsync();
-                  });
-                } catch {
-                  // Silently ignore — a broken audio file shouldn't block learning.
-                }
-              }}
+              onPress={() => playRemoteAudio(`${AUDIO_BASE_URL}${item.audio_url}`)}
             >
-              <Text style={{ fontSize: 14 }}>🔊</Text>
+              <Ionicons name="volume-high" size={16} color={colors.gold} />
             </TouchableOpacity>
           )}
           <View style={styles.flashDivider} />
           <Text style={styles.flashTranslation}>{item.translation_en}</Text>
           {item.example_sentence && <Text style={styles.flashExample}>{item.example_sentence}</Text>}
-          {item.cultural_note && <Text style={styles.flashNote}>💡 {item.cultural_note}</Text>}
+          {item.cultural_note && <Text style={styles.flashNote}>{item.cultural_note}</Text>}
         </View>
 
         <TouchableOpacity style={styles.continueBtn} onPress={nextVocabCard}>
@@ -256,7 +247,7 @@ useEffect(() => {
       <Text style={styles.question}>{question.question_text}</Text>
 
       <View style={styles.audioBtn}>
-        <Text style={{ fontSize: 18 }}>🔊</Text>
+        <Ionicons name="volume-high" size={22} color={colors.gold} />
       </View>
 
       <View style={styles.choiceGrid}>

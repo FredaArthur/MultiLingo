@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { radius, Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
@@ -11,7 +12,7 @@ export default function CulturalCardScreen() {
   return (
     <Screen>
       <View style={styles.image}>
-        <Text style={{ fontSize: 34 }}>🥁</Text>
+        <Ionicons name="musical-notes" size={34} color={colors.gold} />
       </View>
       <Text style={styles.title}>The Fontomfrom Drum</Text>
       <Text style={styles.body}>

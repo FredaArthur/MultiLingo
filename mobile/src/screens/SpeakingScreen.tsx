@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { Ionicons } from "@expo/vector-icons";
 import { LearningStackParamList } from "../types";
 import { radius, Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
@@ -25,7 +26,7 @@ export default function SpeakingScreen({ navigation }: Props) {
       <Text style={styles.question}>Say: "Wo ho te sɛn?"</Text>
 
       <TouchableOpacity style={styles.micCircle} onPress={() => setRecorded(true)}>
-        <Text style={{ fontSize: 26 }}>🎙</Text>
+        <Ionicons name="mic-outline" size={30} color={colors.gold} />
       </TouchableOpacity>
 
       {recorded && (

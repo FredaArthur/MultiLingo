@@ -76,19 +76,22 @@ export function PrimaryButton({
 export function GhostButton({
   title,
   onPress,
+  disabled,
   style,
   textStyle,
 }: {
   title: string;
   onPress: () => void;
+  disabled?: boolean;
   style?: ViewStyle;
   textStyle?: TextStyle;
 }) {
   const { colors } = useTheme();
   return (
     <TouchableOpacity
-      style={[{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingVertical: 12, alignItems: "center" }, style]}
+      style={[{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingVertical: 12, alignItems: "center" }, disabled && { opacity: 0.5 }, style]}
       onPress={onPress}
+      disabled={disabled}
       activeOpacity={0.85}
     >
       <Text style={[{ color: colors.gold, fontSize: 13, fontWeight: "600" }, textStyle]}>{title}</Text>

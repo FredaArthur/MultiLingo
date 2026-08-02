@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
-import { Audio } from "expo-av";
+import { Ionicons } from "@expo/vector-icons";
 import { radius, Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { apiClient, AUDIO_BASE_URL } from "../api/client";
 import { VocabularyItem } from "../types";
+import { playRemoteAudio } from "../utils/audio";
 
 interface Tile {
   id: string; // unique per tile, since a word can repeat a letter
@@ -108,17 +109,9 @@ export default function WordGameScreen() {
     setCurrent(null); // triggers the effect above to pick a new word
   }
 
-  async function playAudio() {
+  function playAudio() {
     if (!current?.audio_url) return;
-    try {
-      const { sound } = await Audio.Sound.createAsync({ uri: `${AUDIO_BASE_URL}${current.audio_url}` });
-      await sound.playAsync();
-      sound.setOnPlaybackStatusUpdate((s) => {
-        if (s.isLoaded && s.didJustFinish) sound.unloadAsync();
-      });
-    } catch {
-      // Ignore — a missing recording just means no audio for this word yet.
-    }
+    playRemoteAudio(`${AUDIO_BASE_URL}${current.audio_url}`);
   }
 
   if (loading) {
@@ -154,7 +147,7 @@ export default function WordGameScreen() {
           <Text style={styles.promptWord}>{current.translation_en}</Text>
           {current.audio_url && (
             <TouchableOpacity onPress={playAudio} style={styles.audioBtn}>
-              <Text style={{ fontSize: 14 }}>🔊</Text>
+              <Ionicons name="volume-high" size={16} color={colors.gold} />
             </TouchableOpacity>
           )}
         </View>

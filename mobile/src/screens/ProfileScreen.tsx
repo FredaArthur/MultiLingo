@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, Image, Alert } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { radius, Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
@@ -8,6 +9,7 @@ import { Screen } from "../components/ui";
 import MainLayout from "../components/MainLayout";
 import { useAuth } from "../context/AuthContext";
 import { apiClient, AUDIO_BASE_URL } from "../api/client";
+import { MultiLingoIcon } from "../components/MultiLingoLogo";
 
 interface ProgressRow {
   lesson_id: string;
@@ -15,7 +17,7 @@ interface ProgressRow {
 }
 
 interface Badge {
-  emoji: string;
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   earned: boolean;
 }
@@ -41,11 +43,11 @@ export default function ProfileScreen() {
   const streak = user?.streak_count ?? 0;
 
   const badges: Badge[] = [
-    { emoji: "🔥", label: "3-day streak", earned: streak >= 3 },
-    { emoji: "🎯", label: "First lesson", earned: completedCount >= 1 },
-    { emoji: "🌍", label: "5 lessons done", earned: completedCount >= 5 },
-    { emoji: "🏆", label: "500 XP", earned: xp >= 500 },
-    { emoji: "⭐", label: "10-day streak", earned: streak >= 10 },
+    { icon: "flame", label: "3-day streak", earned: streak >= 3 },
+    { icon: "locate", label: "First lesson", earned: completedCount >= 1 },
+    { icon: "globe", label: "5 lessons done", earned: completedCount >= 5 },
+    { icon: "trophy", label: "500 XP", earned: xp >= 500 },
+    { icon: "star", label: "10-day streak", earned: streak >= 10 },
   ];
 
   async function pickAndUpload(useCamera: boolean) {
@@ -112,14 +114,17 @@ export default function ProfileScreen() {
             ) : user?.avatar_url ? (
               <Image source={{ uri: `${AUDIO_BASE_URL}${user.avatar_url}` }} style={styles.avatarImage} />
             ) : (
-              <Text style={{ fontSize: 22 }}>👤</Text>
+              <Ionicons name="person" size={26} color={colors.pearl} />
             )}
           </View>
           <View style={styles.avatarBadge}>
-            <Text style={{ fontSize: 11 }}>📷</Text>
+            <Ionicons name="camera" size={11} color={colors.navy} />
           </View>
         </TouchableOpacity>
-        <Text style={styles.name}>{user?.display_name}</Text>
+        <View style={styles.nameRow}>
+          <MultiLingoIcon width={18} />
+          <Text style={styles.name}>{user?.display_name}</Text>
+        </View>
         <Text style={styles.handle}>@{user?.email?.split("@")[0]} · {user?.selected_language || "Twi"} learner</Text>
 
         <View style={styles.statRow}>
@@ -141,7 +146,11 @@ export default function ProfileScreen() {
         <View style={styles.badgeRow}>
           {badges.map((b) => (
             <View key={b.label} style={[styles.badge, !b.earned && { opacity: 0.3 }]}>
-              <Text>{b.earned ? b.emoji : "🔒"}</Text>
+              <Ionicons
+                name={b.earned ? b.icon : "lock-closed"}
+                size={15}
+                color={b.earned ? colors.gold : colors.slate}
+              />
             </View>
           ))}
         </View>
@@ -182,7 +191,8 @@ function makeStyles(colors: Palette) {
       borderWidth: 2,
       borderColor: colors.navy,
     },
-    name: { fontSize: 16, fontWeight: "600", color: colors.pearl, textAlign: "center", marginTop: 8 },
+    name: { fontSize: 16, fontWeight: "600", color: colors.pearl },
+    nameRow: { flexDirection: "row", alignItems: "center", gap: 8, justifyContent: "center", marginTop: 8 },
     handle: { fontSize: 11, color: colors.slate, textAlign: "center", marginBottom: 16 },
     statRow: { flexDirection: "row", gap: 8, marginBottom: 16 },
     statBox: {

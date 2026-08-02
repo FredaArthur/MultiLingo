@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { radius, Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
+import { MultiLingoIcon } from "../components/MultiLingoLogo";
 
 export default function AboutScreen() {
   const { colors } = useTheme();
@@ -12,7 +13,7 @@ export default function AboutScreen() {
     <Screen>
       <View style={styles.logoWrap}>
         <View style={styles.logoCircle}>
-          <Text style={{ fontSize: 28 }}>🌍</Text>
+          <MultiLingoIcon width={44} />
         </View>
         <Text style={styles.title}>MultiLingo</Text>
         <Text style={styles.version}>Version 1.0.0</Text>

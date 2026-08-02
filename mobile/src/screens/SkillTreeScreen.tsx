@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 import { Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen, SectionLabel } from "../components/ui";
@@ -84,12 +85,14 @@ export default function SkillTreeScreen() {
         <SectionLabel>Skill Tree</SectionLabel>
 
         <TouchableOpacity style={styles.gameCard} onPress={() => navigation.navigate("WordGame")}>
-          <Text style={{ fontSize: 22 }}>🔤</Text>
+          <View style={styles.gameIcon}>
+            <Ionicons name="text-outline" size={20} color={colors.gold} />
+          </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.gameTitle}>Word Builder</Text>
             <Text style={styles.gameSubtitle}>Tap letters to spell the word</Text>
           </View>
-          <Text style={{ color: colors.gold, fontSize: 18 }}>›</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.gold} />
         </TouchableOpacity>
 
         {loading && <ActivityIndicator color={colors.gold} style={{ marginTop: 20 }} />}
@@ -105,7 +108,8 @@ export default function SkillTreeScreen() {
         <View style={{ alignItems: "center", gap: 0 }}>
           {nodes.map((node, idx) => {
             const state = stateFor(node);
-            const icon = state === "done" ? "✓" : state === "locked" ? "🔒" : "📖";
+            const icon =
+              state === "done" ? "checkmark" : state === "locked" ? "lock-closed" : "book-outline";
             return (
               <React.Fragment key={node.id}>
                 <TouchableOpacity
@@ -121,9 +125,11 @@ export default function SkillTreeScreen() {
                       state === "locked" && styles.nodeLocked,
                     ]}
                   >
-                    <Text style={{ fontSize: state === "active" ? 18 : 14, color: state === "locked" ? "rgba(255,255,255,0.2)" : colors.pearl }}>
-                      {icon}
-                    </Text>
+                    <Ionicons
+                      name={icon as keyof typeof Ionicons.glyphMap}
+                      size={state === "active" ? 18 : 16}
+                      color={state === "locked" ? "rgba(255,255,255,0.2)" : colors.gold}
+                    />
                   </View>
                   <Text style={[styles.label, state === "locked" && { opacity: 0.4 }]}>{node.title}</Text>
                 </TouchableOpacity>
@@ -155,6 +161,14 @@ function makeStyles(colors: Palette) {
   },
   gameTitle: { fontSize: 14, fontWeight: "700", color: colors.pearl },
   gameSubtitle: { fontSize: 11, color: colors.slate, marginTop: 1 },
+  gameIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.overlayGold15,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   row: { flexDirection: "row", alignItems: "center", gap: 12, width: "100%", maxWidth: 260 },
   node: {
     width: 52,

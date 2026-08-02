@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 import { radius } from "../theme/theme";
 import { Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
@@ -9,6 +10,7 @@ import MainLayout from "../components/MainLayout";
 import { useAuth } from "../context/AuthContext";
 import { apiClient } from "../api/client";
 import { Lesson } from "../types";
+import { MultiLingoIcon } from "../components/MultiLingoLogo";
 
 interface ProgressRow {
   lesson_id: string;
@@ -17,12 +19,12 @@ interface ProgressRow {
   completed_at: string | null;
 }
 
-const LESSON_TYPE_ICON: Record<string, string> = {
-  Vocabulary: "📖",
-  Conversation: "💬",
-  Listening: "🎧",
-  Speaking: "🗣️",
-  Story: "📜",
+const LESSON_TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  Vocabulary: "book-outline",
+  Conversation: "chatbubbles-outline",
+  Listening: "headset-outline",
+  Speaking: "mic-outline",
+  Story: "document-text-outline",
 };
 
 // Daily goal is stored server-side in minutes (5 / 10 / 20). We don't track actual
@@ -118,7 +120,10 @@ export default function DashboardScreen() {
   return (
     <MainLayout active="Dashboard">
       <Screen>
-        <Text style={styles.greeting}>Akwaaba, {user?.display_name?.split(" ")[0] || "friend"} 👋</Text>
+        <View style={styles.greetingRow}>
+          <MultiLingoIcon width={20} />
+          <Text style={styles.greeting}>Akwaaba, {user?.display_name?.split(" ")[0] || "friend"}</Text>
+        </View>
 
         <View style={styles.streakBar}>
           <Text style={styles.streakNum}>{user?.streak_count ?? 0}</Text>
@@ -126,7 +131,7 @@ export default function DashboardScreen() {
             <Text style={styles.streakLabel}>Day streak</Text>
             <Text style={styles.streakSub}>Keep it going!</Text>
           </View>
-          <Text style={{ fontSize: 20 }}>🔥</Text>
+          <Ionicons name="flame" size={20} color={colors.gold} />
         </View>
 
         <TouchableOpacity
@@ -137,7 +142,7 @@ export default function DashboardScreen() {
         >
           <View style={styles.xpLabelRow}>
             <Text style={styles.xpLabel}>
-              Daily XP {changingGoal ? "(updating...)" : `· ${dailyGoalMinutes} min goal ✎`}
+              Daily XP {changingGoal ? "(updating...)" : `· ${dailyGoalMinutes} min goal`}
             </Text>
             <Text style={[styles.xpLabel, { color: colors.gold }]}>
               {dailyXp} / {dailyGoal}
@@ -171,9 +176,11 @@ export default function DashboardScreen() {
                   onPress={() => navigation.navigate("LessonPlayer", { lessonId: lesson.id, lessonTitle: lesson.title })}
                 >
                   <View style={styles.lessonIcon}>
-                    <Text style={{ fontSize: 14 }}>
-                      {locked ? "🔒" : completed ? "✅" : LESSON_TYPE_ICON[lesson.lesson_type] || "📖"}
-                    </Text>
+                    <Ionicons
+                      name={locked ? "lock-closed" : completed ? "checkmark-circle" : LESSON_TYPE_ICON[lesson.lesson_type] || "book-outline"}
+                      size={16}
+                      color={colors.gold}
+                    />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.lessonName}>{lesson.title}</Text>
@@ -192,7 +199,8 @@ export default function DashboardScreen() {
 
 function makeStyles(colors: Palette) {
   return StyleSheet.create({
-    greeting: { fontSize: 19, fontWeight: "700", color: colors.pearl, marginBottom: 18 },
+    greeting: { fontSize: 19, fontWeight: "700", color: colors.pearl },
+    greetingRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 18 },
     streakBar: {
       flexDirection: "row",
       alignItems: "center",

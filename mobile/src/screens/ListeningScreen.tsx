@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { Ionicons } from "@expo/vector-icons";
 import { LearningStackParamList } from "../types";
 import { radius, Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
@@ -22,7 +23,7 @@ export default function ListeningScreen({ navigation }: Props) {
       <Text style={styles.question}>Tap the word you hear</Text>
 
       <TouchableOpacity style={styles.bigAudioBtn}>
-        <Text style={{ fontSize: 24 }}>🎧</Text>
+        <Ionicons name="headset-outline" size={26} color={colors.gold} />
       </TouchableOpacity>
       <Text style={styles.caption}>Native speaker — Kumasi dialect</Text>
 
