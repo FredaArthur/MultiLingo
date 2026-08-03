@@ -15,17 +15,22 @@ public class QuizQuestionResponse {
     @JsonProperty("order_index")
     private final Integer orderIndex;
 
+    @JsonProperty("correct_option")
+    private final String correctOption;
+
     private final List<String> options;
 
-    public QuizQuestionResponse(UUID id, String questionText, Integer orderIndex, List<String> options) {
+    public QuizQuestionResponse(UUID id, String questionText, Integer orderIndex, String correctOption, List<String> options) {
         this.id = id;
         this.questionText = questionText;
         this.orderIndex = orderIndex;
+        this.correctOption = correctOption;
         this.options = options;
     }
 
     public UUID getId() { return id; }
     public String getQuestionText() { return questionText; }
     public Integer getOrderIndex() { return orderIndex; }
+    public String getCorrectOption() { return correctOption; }
     public List<String> getOptions() { return options; }
 }

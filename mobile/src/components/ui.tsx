@@ -159,3 +159,5 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
     </View>
   );
 }
+
+export { ThemedModal } from "./ThemedModal";

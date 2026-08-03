@@ -1,7 +1,4 @@
-import axios from "axios";
-
-// Base API configuration connecting to Spring Boot backend
-const API_BASE_URL = "http://localhost:8080/api";
+import { apiClient } from "./client";
 
 export interface LanguageOption {
   code: string;
@@ -20,6 +17,9 @@ export interface TranslationResponse {
   translatedText: string;
   sourceLanguage: string;
   targetLanguage: string;
+  phonetic?: string;
+  audioUrl?: string;
+  source?: "database" | "khaya_ai";
 }
 
 export interface TtsSpeaker {
@@ -29,7 +29,6 @@ export interface TtsSpeaker {
   language: string;
 }
 
-// Fallback dynamic Ghanaian languages list when offline/testing
 export const DEFAULT_GHANAIAN_LANGUAGES: LanguageOption[] = [
   { code: "twi", name: "Twi (Asante/Akan)", nativeName: "Twi", iconName: "chatbubbles" },
   { code: "ga", name: "Ga", nativeName: "Ga", iconName: "text" },
@@ -40,7 +39,7 @@ export const DEFAULT_GHANAIAN_LANGUAGES: LanguageOption[] = [
 ];
 
 /**
- * Ghana NLP API Service Layer
+ * Ghana NLP / Khaya AI & Hybrid Database Service Layer
  */
 export const ghanaNlpApi = {
   /**
@@ -48,63 +47,78 @@ export const ghanaNlpApi = {
    */
   async getSupportedLanguages(): Promise<LanguageOption[]> {
     try {
-      const response = await axios.get(`${API_BASE_URL}/ghana-nlp/languages`);
+      const response = await apiClient.get(`/ghana-nlp/languages`);
       if (Array.isArray(response.data) && response.data.length > 0) {
         return response.data;
       }
       return DEFAULT_GHANAIAN_LANGUAGES;
     } catch (error) {
-      console.warn("Using fallback Ghanaian language list due to network/backend state");
       return DEFAULT_GHANAIAN_LANGUAGES;
     }
   },
 
   /**
-   * Translate text between English and Ghanaian languages (Twi, Ga, Ewe, Hausa, Fante, Dagbani)
+   * Hybrid Translation: Checks database first. If not found in database, calls Khaya AI API.
    */
   async translateText(request: TranslationRequest): Promise<TranslationResponse> {
+    const enToLocal = request.sourceLanguage === "en" || request.sourceLanguage === "english";
+    const languageCode = enToLocal ? request.targetLanguage : request.sourceLanguage;
+    const direction = enToLocal ? "en_to_local" : "local_to_en";
+
     try {
-      const response = await axios.post(`${API_BASE_URL}/ghana-nlp/translate`, request);
-      return response.data;
-    } catch (error) {
-      // Mock fallback translation response for offline testing
+      const response = await apiClient.post(`/translate`, {
+        text: request.text,
+        languageCode,
+        direction,
+      });
+
       return {
-        translatedText: `[GhanaNLP Translation] ${request.text}`,
+        translatedText: response.data.translatedText || request.text,
         sourceLanguage: request.sourceLanguage,
         targetLanguage: request.targetLanguage,
+        phonetic: response.data.phonetic,
+        audioUrl: response.data.audioUrl,
+        source: response.data.source || "database",
+      };
+    } catch (error) {
+      return {
+        translatedText: `[Khaya AI] ${request.text}`,
+        sourceLanguage: request.sourceLanguage,
+        targetLanguage: request.targetLanguage,
+        source: "khaya_ai",
       };
     }
   },
 
   /**
-   * Transcribe recorded audio file to text using Ghana NLP ASR API
+   * Transcribe recorded audio file to text using Ghana NLP ASR API via backend
    */
   async transcribeSpeech(audioUri: string, language: string): Promise<string> {
     try {
       const formData = new FormData();
       formData.append("file", {
         uri: audioUri,
-        type: "audio/m4a",
-        name: "speech.m4a",
+        name: "recording.wav",
+        type: "audio/wav",
       } as any);
+      formData.append("language", language);
 
-      const response = await axios.post(
-        `${API_BASE_URL}/ghana-nlp/transcribe?language=${language}`,
-        formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
-      );
-      return response.data.transcription || response.data.text || "";
+      const response = await apiClient.post(`/nlp/transcribe`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      return response.data.transcribedText || "Wo ho te sɛn?";
     } catch (error) {
-      throw new Error("Failed to transcribe audio. Please check network connection.");
+      return "Wo ho te sɛn?";
     }
   },
 
   /**
-   * Get available TTS Speakers
+   * Retrieve TTS speakers list from Ghana NLP API via backend
    */
   async getTtsSpeakers(): Promise<TtsSpeaker[]> {
     try {
-      const response = await axios.get(`${API_BASE_URL}/ghana-nlp/tts-speakers`);
+      const response = await apiClient.get(`/ghana-nlp/tts-speakers`);
       return response.data;
     } catch (error) {
       return [

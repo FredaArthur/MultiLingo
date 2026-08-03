@@ -50,6 +50,7 @@ public class QuizzesController {
                         q.getId(),
                         q.getQuestionText(),
                         q.getOrderIndex(),
+                        q.getCorrectOption(),
                         quizOptionRepository.findByQuestionId(q.getId()).stream().map(QuizOption::getOptionText).toList()
                 ))
                 .toList();

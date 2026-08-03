@@ -102,7 +102,6 @@ export default function SettingsScreen() {
 
       <ToggleRow label="Light mode" on={mode === "light"} onToggle={toggleTheme} styles={styles} />
       <LocalToggleRow label="Push notifications" defaultOn styles={styles} />
-      <LocalToggleRow label="Offline mode" defaultOn styles={styles} />
       <LocalToggleRow label="Kids mode lock" styles={styles} />
 
       <TouchableOpacity style={styles.row} onPress={() => navigation.navigate("Account")}>

@@ -253,29 +253,76 @@ useEffect(() => {
       <View style={styles.choiceGrid}>
         {question.options.map((opt) => {
           const isSelected = selected === opt;
+          const isWrong = isSelected && showFeedback && question.correct_option && opt !== question.correct_option;
+          const isHighlightCorrect = showFeedback && question.correct_option && opt === question.correct_option;
+
+          let choiceStyle: any = styles.choice;
+          let textStyle: any = styles.choiceText;
+
+          if (showFeedback) {
+            if (isWrong) {
+              choiceStyle = [styles.choice, styles.choiceWrong];
+              textStyle = [styles.choiceText, { color: colors.dangerLight, fontWeight: "700" }];
+            } else if (isHighlightCorrect) {
+              choiceStyle = [styles.choice, styles.choiceCorrect];
+              textStyle = [styles.choiceText, { color: colors.successLight, fontWeight: "700" }];
+            }
+          }
+
           return (
             <TouchableOpacity
               key={opt}
-              style={[styles.choice, isSelected && showFeedback && styles.choiceSelected]}
+              style={choiceStyle}
               onPress={() => pickOption(opt)}
+              disabled={showFeedback}
             >
-              <Text style={[styles.choiceText, isSelected && showFeedback && { color: colors.successLight }]}>{opt}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 }}>
+                {showFeedback && isWrong && <Ionicons name="close-circle" size={16} color={colors.danger} />}
+                {showFeedback && isHighlightCorrect && <Ionicons name="checkmark-circle" size={16} color={colors.success} />}
+                <Text style={textStyle}>{opt}</Text>
+              </View>
             </TouchableOpacity>
           );
         })}
       </View>
 
       {showFeedback && (
-        <TouchableOpacity style={styles.feedback} onPress={nextQuestion} disabled={finishing}>
+        <TouchableOpacity
+          style={[
+            styles.feedback,
+            question.correct_option && selected !== question.correct_option
+              ? styles.feedbackWrong
+              : styles.feedbackCorrect,
+          ]}
+          onPress={nextQuestion}
+          disabled={finishing}
+        >
           {finishing ? (
-            <ActivityIndicator size="small" color={colors.successLight} />
+            <ActivityIndicator size="small" color={colors.pearl} />
           ) : (
-            <>
-              <Text style={{ fontSize: 14 }}>→</Text>
+            <View style={{ alignItems: "center", gap: 4 }}>
+              {question.correct_option && selected !== question.correct_option ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Ionicons name="alert-circle" size={18} color={colors.danger} />
+                  <Text style={[styles.feedbackTitle, { color: colors.danger }]}>Incorrect Answer</Text>
+                </View>
+              ) : (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+                  <Text style={[styles.feedbackTitle, { color: colors.success }]}>Correct Answer!</Text>
+                </View>
+              )}
+
+              {question.correct_option && selected !== question.correct_option && (
+                <Text style={{ fontSize: 13, color: colors.pearl, fontWeight: "600" }}>
+                  Correct option: <Text style={{ color: colors.gold }}>{question.correct_option}</Text>
+                </Text>
+              )}
+
               <Text style={styles.feedbackText}>
-                {quizIndex < questions.length - 1 ? "Tap to continue" : "Tap to see your results"}
+                {quizIndex < questions.length - 1 ? "Tap to continue →" : "Tap to see your results →"}
               </Text>
-            </>
+            </View>
           )}
         </TouchableOpacity>
       )}
@@ -312,22 +359,30 @@ function makeStyles(colors: Palette) {
       borderRadius: radius.md,
       paddingVertical: 16,
       alignItems: "center",
-    },
-    choiceSelected: { backgroundColor: colors.overlayGold12, borderColor: colors.success },
-    choiceText: { fontSize: 13, color: colors.pearl, textAlign: "center" },
-    feedback: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      marginTop: 16,
-      padding: 12,
-      backgroundColor: colors.overlayGold10,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: colors.border,
       justifyContent: "center",
     },
-    feedbackText: { fontSize: 12, color: colors.successLight, fontWeight: "600" },
+    choiceSelected: { backgroundColor: colors.overlayGold12, borderColor: colors.success },
+    choiceCorrect: { backgroundColor: colors.successBg, borderColor: colors.success },
+    choiceWrong: { backgroundColor: colors.dangerBg, borderColor: colors.danger },
+    choiceText: { fontSize: 13, color: colors.pearl, textAlign: "center" },
+    feedback: {
+      marginTop: 20,
+      padding: 14,
+      borderRadius: radius.md,
+      borderWidth: 1.5,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    feedbackCorrect: {
+      backgroundColor: colors.successBg,
+      borderColor: colors.success,
+    },
+    feedbackWrong: {
+      backgroundColor: colors.dangerBg,
+      borderColor: colors.danger,
+    },
+    feedbackTitle: { fontSize: 14, fontWeight: "700" },
+    feedbackText: { fontSize: 12, color: colors.slate, fontWeight: "600", marginTop: 2 },
     flashcard: {
       backgroundColor: colors.overlayWhite05,
       borderWidth: 1,

@@ -14,27 +14,30 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * Dictionary-based lookup against the vocabulary table (word <-> translation_en).
- * Not a machine-translation model — only knows phrases already seeded in
- * vocabulary. Same behavior as the old Node translate.controller.ts.
+ * Hybrid translation service:
+ * 1. Checks local PostgreSQL database vocabulary table first for instant verified matches.
+ * 2. If no match exists in the database, automatically falls back to Khaya AI (Ghana NLP) API.
  */
 @Service
 public class TranslationService {
 
-    private static final String NO_MATCH_MESSAGE = "No match yet for this phrase.";
-
     private final VocabularyRepository vocabularyRepository;
     private final LanguageRepository languageRepository;
     private final TranslationHistoryRepository translationHistoryRepository;
+    private final GhanaNlpService ghanaNlpService;
 
-    public TranslationService(VocabularyRepository vocabularyRepository, LanguageRepository languageRepository,
-                              TranslationHistoryRepository translationHistoryRepository) {
+    public TranslationService(VocabularyRepository vocabularyRepository,
+                              LanguageRepository languageRepository,
+                              TranslationHistoryRepository translationHistoryRepository,
+                              GhanaNlpService ghanaNlpService) {
         this.vocabularyRepository = vocabularyRepository;
         this.languageRepository = languageRepository;
         this.translationHistoryRepository = translationHistoryRepository;
+        this.ghanaNlpService = ghanaNlpService;
     }
 
     public TranslateResponse translate(TranslateRequest req) {
@@ -43,41 +46,81 @@ public class TranslationService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "text, languageCode, and direction are required");
         }
 
-        Language language = languageRepository.findByCode(req.getLanguageCode()).orElse(null);
-        if (language == null) {
-            return new TranslateResponse(null, null, NO_MATCH_MESSAGE, null);
-        }
-
         boolean enToLocal = "en_to_local".equals(req.getDirection());
         String needle = req.getText().trim();
+        String targetLangCode = req.getLanguageCode();
 
-        List<Vocabulary> candidates = vocabularyRepository.findByLanguageId(language.getId());
-        Vocabulary match = candidates.stream()
-                .filter(v -> {
-                    String field = enToLocal ? v.getTranslationEn() : v.getWord();
-                    return field != null && field.equalsIgnoreCase(needle);
-                })
-                .findFirst()
-                .orElse(null);
+        Language language = languageRepository.findByCode(targetLangCode).orElse(null);
 
-        String translatedText = match != null ? (enToLocal ? match.getWord() : match.getTranslationEn()) : null;
-        String phonetic = match != null ? match.getPhonetic() : null;
-        String audioUrl = match != null ? match.getAudioUrl() : null;
+        // Step 1: Database Lookup
+        Vocabulary match = null;
+        if (language != null) {
+            List<Vocabulary> candidates = vocabularyRepository.findByLanguageId(language.getId());
+            match = candidates.stream()
+                    .filter(v -> {
+                        String field = enToLocal ? v.getTranslationEn() : v.getWord();
+                        return field != null && field.equalsIgnoreCase(needle);
+                    })
+                    .findFirst()
+                    .orElse(null);
+        }
 
+        String translatedText = null;
+        String phonetic = null;
+        String audioUrl = null;
+        String source = "database";
+
+        if (match != null) {
+            translatedText = enToLocal ? match.getWord() : match.getTranslationEn();
+            phonetic = match.getPhonetic();
+            audioUrl = match.getAudioUrl();
+            source = "database";
+        } else {
+            // Step 2: Khaya AI API Fallback if not found in database
+            String sourceLang = enToLocal ? "en" : targetLangCode;
+            String targetLang = enToLocal ? targetLangCode : "en";
+
+            Map<String, Object> khayaResponse = ghanaNlpService.translate(needle, sourceLang, targetLang);
+            if (khayaResponse != null && khayaResponse.containsKey("translatedText")) {
+                translatedText = khayaResponse.get("translatedText").toString();
+                source = "khaya_ai";
+
+                // Auto-seed newly translated word into Vocabulary database if language exists
+                if (language != null && translatedText != null && !translatedText.isBlank() && !khayaResponse.containsKey("fallback")) {
+                    try {
+                        Vocabulary newVocab = new Vocabulary();
+                        newVocab.setLanguageId(language.getId());
+                        newVocab.setWord(enToLocal ? translatedText : needle);
+                        newVocab.setTranslationEn(enToLocal ? needle : translatedText);
+                        newVocab.setCategory("Khaya AI Auto-Translated");
+                        vocabularyRepository.save(newVocab);
+                    } catch (Exception ignored) {
+                        // Non-critical caching error
+                    }
+                }
+            }
+        }
+
+        // Save to Translation History
         UUID currentUserId = CurrentUser.id();
-        if (currentUserId != null) {
-            TranslationHistory history = new TranslationHistory();
-            history.setUserId(currentUserId);
-            history.setSourceLanguage(enToLocal ? "en" : req.getLanguageCode());
-            history.setTargetLanguage(enToLocal ? req.getLanguageCode() : "en");
-            history.setSourceText(req.getText());
-            history.setTranslatedText(translatedText);
-            translationHistoryRepository.save(history);
+        if (currentUserId != null && translatedText != null) {
+            try {
+                TranslationHistory history = new TranslationHistory();
+                history.setUserId(currentUserId);
+                history.setSourceLanguage(enToLocal ? "en" : targetLangCode);
+                history.setTargetLanguage(enToLocal ? targetLangCode : "en");
+                history.setSourceText(needle);
+                history.setTranslatedText(translatedText);
+                translationHistoryRepository.save(history);
+            } catch (Exception ignored) {
+                // Non-critical history log error
+            }
         }
 
         if (translatedText == null) {
-            return new TranslateResponse(null, null, NO_MATCH_MESSAGE, null);
+            return new TranslateResponse(null, null, "Translation unavailable for this phrase.", null, "none");
         }
-        return new TranslateResponse(translatedText, phonetic, null, audioUrl);
+
+        return new TranslateResponse(translatedText, phonetic, null, audioUrl, source);
     }
 }

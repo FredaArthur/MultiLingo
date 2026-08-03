@@ -13,7 +13,10 @@ import com.multilingo.repository.PasswordResetCodeRepository;
 import com.multilingo.repository.UserRepository;
 import com.multilingo.security.JwtService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -86,10 +89,13 @@ public class AuthService {
 
         Map<String, Object> payload;
         try {
-            payload = restTemplate.getForObject(
+            ResponseEntity<Map<String, Object>> resp = restTemplate.exchange(
                     "https://oauth2.googleapis.com/tokeninfo?id_token=" + idToken,
-                    Map.class
+                    HttpMethod.GET,
+                    null,
+                    new ParameterizedTypeReference<Map<String, Object>>() {}
             );
+            payload = resp.getBody();
         } catch (Exception e) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid Google token");
         }

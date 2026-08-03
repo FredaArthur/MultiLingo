@@ -66,6 +66,15 @@ export default function ListeningScreen({ navigation }: Props) {
         </View>
       </View>
 
+      {selected && selected !== CORRECT && (
+        <View style={styles.wrongFeedbackBox}>
+          <Ionicons name="alert-circle" size={20} color="#EF4444" />
+          <Text style={styles.wrongFeedbackText}>
+            Incorrect answer! The phrase was <Text style={{ fontWeight: "700" }}>"{CORRECT}"</Text>
+          </Text>
+        </View>
+      )}
+
       {selected === CORRECT && (
         <TouchableOpacity style={styles.continueBtn} onPress={() => navigation.goBack()}>
           <Text style={styles.continueText}>Continue</Text>
@@ -182,5 +191,22 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontWeight: theme.typography.fontWeight.bold,
     fontSize: theme.typography.fontSize.md,
+  },
+  wrongFeedbackBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#FEE2E2",
+    borderWidth: 1,
+    borderColor: "#EF4444",
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    marginTop: theme.spacing.lg,
+    width: "100%",
+  },
+  wrongFeedbackText: {
+    fontSize: theme.typography.fontSize.xs,
+    color: "#991B1B",
+    flex: 1,
   },
 });

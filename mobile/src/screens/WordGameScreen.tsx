@@ -162,11 +162,18 @@ export default function WordGameScreen() {
         ))}
       </View>
 
-      {status === "correct" && <Text style={[styles.feedback, { color: colors.successLight }]}>✓ Correct! Well done.</Text>}
+      {status === "correct" && (
+        <View style={{ backgroundColor: colors.successBg, padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.success, marginBottom: 12, alignItems: "center" }}>
+          <Text style={{ color: colors.success, fontWeight: "700", fontSize: 13 }}>✓ Correct! Well done.</Text>
+        </View>
+      )}
       {status === "wrong" && (
-        <Text style={[styles.feedback, { color: colors.warn }]}>
-          Not quite — it's spelled "{current.word}".
-        </Text>
+        <View style={{ backgroundColor: colors.dangerBg, padding: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.danger, marginBottom: 12, alignItems: "center" }}>
+          <Text style={{ color: colors.danger, fontWeight: "700", fontSize: 14 }}>❌ Incorrect Answer</Text>
+          <Text style={{ color: colors.pearl, fontSize: 13, marginTop: 4 }}>
+            The correct spelling is: <Text style={{ color: colors.gold, fontWeight: "700" }}>{current.word}</Text>
+          </Text>
+        </View>
       )}
 
       <View style={styles.tileGrid}>

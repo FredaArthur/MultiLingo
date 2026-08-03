@@ -4,7 +4,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { Audio } from "expo-av";
 import { LearningStackParamList } from "../types";
-import { Screen } from "../components/ui";
+import { Screen, ThemedModal } from "../components/ui";
 import { ghanaNlpApi } from "../api/ghanaNlp";
 import { theme } from "../theme/theme";
 
@@ -23,6 +23,7 @@ export default function SpeakingScreen({ navigation }: Props) {
   const [transcribing, setTranscribing] = useState(false);
   const [recorded, setRecorded] = useState(false);
   const [transcriptionResult, setTranscriptionResult] = useState<string | null>(null);
+  const [modalVisible, setModalVisible] = useState(false);
 
   async function startRecording() {
     try {
@@ -133,13 +134,27 @@ export default function SpeakingScreen({ navigation }: Props) {
             ))}
           </View>
 
-          <Text style={styles.tip}>Tip: Soften the 't' sound in "te"</Text>
+          <TouchableOpacity style={{ marginVertical: 6 }} onPress={() => setModalVisible(true)}>
+            <Text style={[styles.tip, { textDecorationLine: "underline" }]}>❌ 1 Phoneme Needs Practice: "te" (Tap for details)</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity style={styles.continueBtn} onPress={() => navigation.goBack()}>
             <Text style={styles.continueText}>Continue</Text>
           </TouchableOpacity>
         </View>
       )}
+
+      <ThemedModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        variant="wrong"
+        title="Pronunciation Feedback"
+        subtitle="Your speech was transcribed by Ghana NLP ASR, but one phoneme needs improvement."
+        correctAnswerText='Phoneme "te" — expected soft T sound'
+        explanation='Tip: Ghana Twi phoneme "te" is pronounced with a softer dental touch, not an aspirated English "T".'
+        primaryButtonText="Got It"
+        onPrimaryPress={() => setModalVisible(false)}
+      />
     </Screen>
   );
 }

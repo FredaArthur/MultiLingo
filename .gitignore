@@ -9,6 +9,14 @@ mobile/*.log
 backend/target/
 backend/.mvn/
 backend/*.class
+backend/apache-maven-*/
+backend/maven.zip
+
+# JVM crash & replay logs
+hs_err_pid*.log
+replay_pid*.log
+backend/hs_err_pid*.log
+backend/replay_pid*.log
 
 # IDE
 .idea/

@@ -25,6 +25,7 @@ export default function TranslateScreen() {
   const [input, setInput] = useState("");
   const [result, setResult] = useState<string | null>(null);
   const [phonetic, setPhonetic] = useState<string | null>(null);
+  const [translationSource, setTranslationSource] = useState<"database" | "khaya_ai" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -35,6 +36,8 @@ export default function TranslateScreen() {
   function swap() {
     setDirection((d) => (d === "en_to_local" ? "local_to_en" : "en_to_local"));
     setResult(null);
+    setPhonetic(null);
+    setTranslationSource(null);
     setMessage(null);
     setInput("");
   }
@@ -55,12 +58,16 @@ export default function TranslateScreen() {
 
       if (response.translatedText) {
         setResult(response.translatedText);
+        setPhonetic(response.phonetic || null);
+        setTranslationSource(response.source || "database");
       } else {
         setResult(null);
+        setPhonetic(null);
+        setTranslationSource(null);
         setMessage("No translation found for this phrase.");
       }
     } catch {
-      setMessage("Couldn't connect to Ghana NLP Translation Service. Please try again.");
+      setMessage("Couldn't connect to Translation Service. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -100,6 +107,17 @@ export default function TranslateScreen() {
             <ActivityIndicator color={theme.colors.primary} />
           ) : result ? (
             <>
+              {translationSource === "database" ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                  <Ionicons name="server-outline" size={14} color={theme.colors.primary} />
+                  <Text style={{ fontSize: 11, fontWeight: "600", color: theme.colors.primary }}>Verified Database Match</Text>
+                </View>
+              ) : (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                  <Ionicons name="sparkles" size={14} color="#FFB800" />
+                  <Text style={{ fontSize: 11, fontWeight: "600", color: "#FFB800" }}>Khaya AI Live Translation</Text>
+                </View>
+              )}
               <Text style={styles.resultText}>{result}</Text>
               {phonetic && <Text style={styles.phoneticText}>{phonetic}</Text>}
             </>

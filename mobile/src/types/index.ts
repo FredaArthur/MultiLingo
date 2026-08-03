@@ -42,6 +42,7 @@ export interface QuizQuestion {
   id: string;
   question_text: string;
   options: string[];
+  correct_option?: string;
 }
 
 export interface User {

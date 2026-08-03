@@ -37,8 +37,8 @@ public class NlpController {
     }
 
     @PostMapping("/translate")
-    public Map<String, String> translate(@RequestBody NlpTranslateRequest req) {
-        return Map.of("translatedText", ghanaNlpService.translate(req.getText(), req.getFrom(), req.getTo()));
+    public Object translate(@RequestBody NlpTranslateRequest req) {
+        return ghanaNlpService.translate(req.getText(), req.getFrom(), req.getTo());
     }
 
     @PostMapping("/transcribe")

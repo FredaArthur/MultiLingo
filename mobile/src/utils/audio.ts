@@ -15,13 +15,17 @@ async function ensureAudioMode() {
 export async function playRemoteAudio(url: string): Promise<void> {
   try {
     await ensureAudioMode();
-    const player = createAudioPlayer(url);
-    player.addListener("playbackStatusUpdate", (status) => {
-      if (status.didJustFinish) {
-        player.remove();
-      }
-    });
-    player.play();
+    const player: any = createAudioPlayer(url);
+    if (player && typeof player.addListener === "function") {
+      player.addListener("playbackStatusUpdate", (status: any) => {
+        if (status?.didJustFinish && typeof player.remove === "function") {
+          player.remove();
+        }
+      });
+    }
+    if (player && typeof player.play === "function") {
+      player.play();
+    }
   } catch {
     // Silently ignore — a broken audio file shouldn't block the UI.
   }
