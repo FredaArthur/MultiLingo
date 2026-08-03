@@ -4,22 +4,20 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthStackParamList } from "../types";
-import { radius, Palette } from "../theme/theme";
-import { useTheme } from "../context/ThemeContext";
 import { Screen, PrimaryButton } from "../components/ui";
+import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
+import { theme } from "../theme/theme";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "DailyGoal">;
 
 const GOALS = [
-  { key: "casual", icon: "leaf-outline" as const, label: "Casual · 5 min/day", sub: "Great for beginners" },
-  { key: "regular", icon: "flame-outline" as const, label: "Regular · 10 min/day", sub: "Most popular" },
-  { key: "intense", icon: "flash-outline" as const, label: "Intense · 20 min/day", sub: "For fast learners" },
+  { key: "casual", iconName: "leaf-outline" as const, label: "Casual · 5 min/day", sub: "Great for beginners" },
+  { key: "regular", iconName: "flame-outline" as const, label: "Regular · 10 min/day", sub: "Most popular" },
+  { key: "intense", iconName: "flash-outline" as const, label: "Intense · 20 min/day", sub: "For fast learners" },
 ];
 
 export default function DailyGoalScreen({ route }: Props) {
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
   const { languageCode } = route.params;
   const { completeOnboarding } = useAuth();
   const [selected, setSelected] = useState("regular");
@@ -27,18 +25,18 @@ export default function DailyGoalScreen({ route }: Props) {
   async function handleStart() {
     await AsyncStorage.setItem("activeLanguage", languageCode);
     await AsyncStorage.setItem("dailyGoal", selected);
-    // Flips `onboarded` to true, which switches AppNavigator into the main app.
     await completeOnboarding();
   }
 
   return (
     <Screen>
       <View style={styles.header}>
-        <Text style={styles.title}>Set your goal</Text>
+        <Logo size="md" variant="default" />
+        <Text style={styles.title}>Set your daily learning goal</Text>
         <Text style={styles.subtitle}>Consistency beats intensity</Text>
       </View>
 
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: theme.spacing.sm }}>
         {GOALS.map((g) => {
           const isSelected = selected === g.key;
           return (
@@ -47,49 +45,92 @@ export default function DailyGoalScreen({ route }: Props) {
               style={[styles.card, isSelected && styles.cardSelected]}
               onPress={() => setSelected(g.key)}
             >
-              <View style={styles.iconBox}>
-                <Ionicons name={g.icon} size={16} color={colors.gold} />
+              <View style={[styles.iconBox, isSelected && styles.iconBoxSelected]}>
+                <Ionicons
+                  name={g.iconName}
+                  size={20}
+                  color={isSelected ? "#FFFFFF" : theme.colors.primary}
+                />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.label}>{g.label}</Text>
+                <Text style={[styles.label, isSelected && styles.labelSelected]}>
+                  {g.label}
+                </Text>
                 <Text style={styles.sub}>{g.sub}</Text>
               </View>
-              {isSelected && <Ionicons name="checkmark" size={18} color={colors.gold} />}
+              {isSelected && (
+                <Ionicons name="checkmark-circle" size={22} color={theme.colors.primary} />
+              )}
             </TouchableOpacity>
           );
         })}
       </View>
 
-      <PrimaryButton title="Start learning" onPress={handleStart} style={{ marginTop: 32 }} />
+      <PrimaryButton
+        title="Start learning"
+        onPress={handleStart}
+        style={{ marginTop: theme.spacing.xl }}
+      />
     </Screen>
   );
 }
 
-function makeStyles(colors: Palette) {
-  return StyleSheet.create({
-  header: { alignItems: "center", marginBottom: 24, marginTop: 24 },
-  title: { fontSize: 22, fontWeight: "600", color: colors.pearl },
-  subtitle: { fontSize: 13, color: colors.slate, marginTop: 4 },
+const styles = StyleSheet.create({
+  header: {
+    alignItems: "center",
+    marginBottom: theme.spacing.lg,
+    marginTop: theme.spacing.md,
+  },
+  title: {
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.textPrimary,
+    marginTop: theme.spacing.sm,
+    textAlign: "center",
+  },
+  subtitle: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.textSecondary,
+    marginTop: theme.spacing.xs,
+    textAlign: "center",
+  },
   card: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: "rgba(26,58,143,0.4)",
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: "rgba(212,168,67,0.12)",
-    borderRadius: radius.lg,
-    padding: 12,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    elevation: 1,
   },
-  cardSelected: { borderColor: colors.gold, backgroundColor: "rgba(212,168,67,0.08)" },
+  cardSelected: {
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryLight,
+  },
   iconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm,
-    backgroundColor: "rgba(212,168,67,0.15)",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#F1F5F9",
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { fontSize: 13, fontWeight: "600", color: colors.pearl },
-  sub: { fontSize: 11, color: colors.slate, marginTop: 1 },
+  iconBoxSelected: {
+    backgroundColor: theme.colors.primary,
+  },
+  label: {
+    fontSize: theme.typography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textPrimary,
+  },
+  labelSelected: {
+    color: theme.colors.primary,
+  },
+  sub: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
+  },
 });
-}

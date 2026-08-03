@@ -2,15 +2,13 @@ import React, { useState, useCallback } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-import { radius } from "../theme/theme";
-import { Palette } from "../theme/theme";
-import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
 import MainLayout from "../components/MainLayout";
+import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { apiClient } from "../api/client";
 import { Lesson } from "../types";
-import { MultiLingoIcon } from "../components/MultiLingoLogo";
+import { theme } from "../theme/theme";
 
 interface ProgressRow {
   lesson_id: string;
@@ -20,16 +18,13 @@ interface ProgressRow {
 }
 
 const LESSON_TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
-  Vocabulary: "book-outline",
-  Conversation: "chatbubbles-outline",
-  Listening: "headset-outline",
-  Speaking: "mic-outline",
-  Story: "document-text-outline",
+  Vocabulary: "book",
+  Conversation: "chatbubbles",
+  Listening: "headset",
+  Speaking: "mic",
+  Story: "document-text",
 };
 
-// Daily goal is stored server-side in minutes (5 / 10 / 20). We don't track actual
-// study time yet, so we approximate an XP target from it — ~10 XP per minute,
-// which keeps the old default (10 min -> 100 XP) unchanged.
 const XP_PER_MINUTE = 10;
 const GOAL_OPTIONS: { minutes: 5 | 10 | 20; label: string }[] = [
   { minutes: 5, label: "Casual · 5 min/day" },
@@ -39,8 +34,6 @@ const GOAL_OPTIONS: { minutes: 5 | 10 | 20; label: string }[] = [
 
 export default function DashboardScreen() {
   const { user, refreshUser } = useAuth();
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
   const navigation = useNavigation<any>();
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [progressMap, setProgressMap] = useState<Record<string, ProgressRow>>({});
@@ -71,8 +64,6 @@ export default function DashboardScreen() {
       setDailyXp(todayXp);
       setLessons(lessonsRes.data);
 
-      // Pull fresh streak_count/xp_total every time the Dashboard is opened,
-      // so completing a lesson elsewhere is reflected here without a full logout/login.
       await refreshUser();
     } catch (err) {
       console.log("Dashboard load failed", err);
@@ -120,32 +111,38 @@ export default function DashboardScreen() {
   return (
     <MainLayout active="Dashboard">
       <Screen>
-        <View style={styles.greetingRow}>
-          <MultiLingoIcon width={20} />
-          <Text style={styles.greeting}>Akwaaba, {user?.display_name?.split(" ")[0] || "friend"}</Text>
+        {/* Header Branding */}
+        <View style={styles.topHeader}>
+          <Logo size="sm" variant="default" />
         </View>
 
+        <Text style={styles.greeting}>
+          Akwaaba, {user?.display_name?.split(" ")[0] || "friend"}
+        </Text>
+
+        {/* Streak Card */}
         <View style={styles.streakBar}>
-          <Text style={styles.streakNum}>{user?.streak_count ?? 0}</Text>
+          <Ionicons name="flame" size={32} color="#F59E0B" />
           <View style={{ flex: 1 }}>
             <Text style={styles.streakLabel}>Day streak</Text>
-            <Text style={styles.streakSub}>Keep it going!</Text>
+            <Text style={styles.streakSub}>Keep your Ghanaian learning streak alive!</Text>
           </View>
-          <Ionicons name="flame" size={20} color={colors.gold} />
+          <Text style={styles.streakNum}>{user?.streak_count ?? 0}</Text>
         </View>
 
+        {/* XP Daily Progress */}
         <TouchableOpacity
-          style={{ marginBottom: 16 }}
+          style={styles.xpCard}
           onPress={handleChangeGoal}
           disabled={changingGoal}
-          activeOpacity={0.7}
+          activeOpacity={0.8}
         >
           <View style={styles.xpLabelRow}>
             <Text style={styles.xpLabel}>
-              Daily XP {changingGoal ? "(updating...)" : `· ${dailyGoalMinutes} min goal`}
+              Daily Goal {changingGoal ? "(updating...)" : `· ${dailyGoalMinutes} min/day`}
             </Text>
-            <Text style={[styles.xpLabel, { color: colors.gold }]}>
-              {dailyXp} / {dailyGoal}
+            <Text style={styles.xpValue}>
+              {dailyXp} / {dailyGoal} XP
             </Text>
           </View>
           <View style={styles.xpTrack}>
@@ -153,12 +150,15 @@ export default function DashboardScreen() {
           </View>
         </TouchableOpacity>
 
+        {/* Lessons List */}
+        <Text style={styles.sectionHeader}>Lessons & Modules</Text>
+
         {loading ? (
-          <ActivityIndicator color={colors.gold} style={{ marginTop: 20 }} />
+          <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 20 }} />
         ) : lessons.length === 0 ? (
           <Text style={styles.empty}>No lessons available yet for this language.</Text>
         ) : (
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: 10, marginBottom: theme.spacing.lg }}>
             {lessons.map((lesson, idx) => {
               const progress = progressMap[lesson.id];
               const completed = progress?.status === "completed";
@@ -167,26 +167,54 @@ export default function DashboardScreen() {
               const locked = idx > 0 && !prevCompleted;
 
               const status = completed ? "Completed" : locked ? "Locked" : idx === 0 ? "In progress" : "Unlocked";
+              const iconName = locked
+                ? "lock-closed"
+                : completed
+                ? "checkmark-circle"
+                : LESSON_TYPE_ICON[lesson.lesson_type] || "book";
 
               return (
                 <TouchableOpacity
                   key={lesson.id}
-                  style={[styles.lessonCard, locked && { opacity: 0.4 }]}
+                  style={[styles.lessonCard, locked && styles.lockedCard]}
                   disabled={locked}
-                  onPress={() => navigation.navigate("LessonPlayer", { lessonId: lesson.id, lessonTitle: lesson.title })}
+                  onPress={() =>
+                    navigation.navigate("LessonPlayer", {
+                      lessonId: lesson.id,
+                      lessonTitle: lesson.title,
+                    })
+                  }
                 >
-                  <View style={styles.lessonIcon}>
+                  <View
+                    style={[
+                      styles.lessonIconContainer,
+                      completed && styles.completedIconBg,
+                      locked && styles.lockedIconBg,
+                    ]}
+                  >
                     <Ionicons
-                      name={locked ? "lock-closed" : completed ? "checkmark-circle" : LESSON_TYPE_ICON[lesson.lesson_type] || "book-outline"}
-                      size={16}
-                      color={colors.gold}
+                      name={iconName}
+                      size={20}
+                      color={
+                        completed
+                          ? "#10B981"
+                          : locked
+                          ? "#94A3B8"
+                          : theme.colors.primary
+                      }
                     />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.lessonName}>{lesson.title}</Text>
+                    <Text style={[styles.lessonName, locked && styles.lockedText]}>
+                      {lesson.title}
+                    </Text>
                     <Text style={styles.lessonStatus}>{status}</Text>
                   </View>
-                  {completed && <Text style={styles.lessonXp}>+{progress.xp_earned} XP</Text>}
+                  {completed ? (
+                    <Text style={styles.lessonXp}>+{progress.xp_earned} XP</Text>
+                  ) : (
+                    <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+                  )}
                 </TouchableOpacity>
               );
             })}
@@ -197,49 +225,137 @@ export default function DashboardScreen() {
   );
 }
 
-function makeStyles(colors: Palette) {
-  return StyleSheet.create({
-    greeting: { fontSize: 19, fontWeight: "700", color: colors.pearl },
-    greetingRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 18 },
-    streakBar: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      backgroundColor: colors.overlayGold10,
-      borderWidth: 1,
-      borderColor: colors.overlayGold15,
-      borderRadius: radius.lg,
-      padding: 14,
-      marginBottom: 16,
-    },
-    streakNum: { fontSize: 26, fontWeight: "600", color: colors.gold },
-    streakLabel: { fontSize: 13, color: colors.pearl, fontWeight: "600" },
-    streakSub: { fontSize: 10, color: colors.gold, marginTop: 1, opacity: 0.7 },
-    xpLabelRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
-    xpLabel: { fontSize: 11, color: colors.slate },
-    xpTrack: { height: 6, backgroundColor: colors.overlayWhite08, borderRadius: 3 },
-    xpFill: { height: 6, backgroundColor: colors.gold, borderRadius: 3 },
-    empty: { color: colors.slate, textAlign: "center", marginTop: 30 },
-    lessonCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.lg,
-      padding: 12,
-    },
-    lessonIcon: {
-      width: 34,
-      height: 34,
-      borderRadius: radius.sm,
-      backgroundColor: colors.overlayGold15,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    lessonName: { fontSize: 14, fontWeight: "600", color: colors.pearl },
-    lessonStatus: { fontSize: 11, color: colors.slate, marginTop: 1 },
-    lessonXp: { fontSize: 12, color: colors.gold, fontWeight: "600" },
-  });
-}
+const styles = StyleSheet.create({
+  topHeader: {
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    alignItems: "center",
+    marginBottom: theme.spacing.md,
+    marginTop: theme.spacing.xs,
+  },
+  greeting: {
+    fontSize: theme.typography.fontSize.heading,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.md,
+  },
+  streakBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    elevation: 2,
+  },
+  streakNum: {
+    fontSize: 24,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: "#F59E0B",
+  },
+  streakLabel: {
+    fontSize: theme.typography.fontSize.md,
+    color: theme.colors.textPrimary,
+    fontWeight: theme.typography.fontWeight.semibold,
+  },
+  streakSub: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
+  },
+  xpCard: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
+  },
+  xpLabelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  xpLabel: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    fontWeight: theme.typography.fontWeight.medium,
+  },
+  xpValue: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.primary,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+  xpTrack: {
+    height: 8,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  xpFill: {
+    height: 8,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 4,
+  },
+  sectionHeader: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.sm,
+  },
+  empty: {
+    color: theme.colors.textSecondary,
+    textAlign: "center",
+    marginTop: 30,
+  },
+  lessonCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    elevation: 1,
+  },
+  lockedCard: {
+    backgroundColor: "#F8FAFC",
+    opacity: 0.7,
+  },
+  lessonIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  completedIconBg: {
+    backgroundColor: "#D1FAE5",
+  },
+  lockedIconBg: {
+    backgroundColor: "#E2E8F0",
+  },
+  lessonName: {
+    fontSize: theme.typography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textPrimary,
+  },
+  lockedText: {
+    color: theme.colors.textMuted,
+  },
+  lessonStatus: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
+  },
+  lessonXp: {
+    fontSize: theme.typography.fontSize.sm,
+    color: "#10B981",
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+});

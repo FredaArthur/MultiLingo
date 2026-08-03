@@ -1,28 +1,26 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Alert } from "react-native";
+import { View, Text, StyleSheet, Alert, TouchableOpacity } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import * as WebBrowser from "expo-web-browser";
 import * as Google from "expo-auth-session/providers/google";
 import { AuthStackParamList } from "../types";
-import { Palette } from "../theme/theme";
-import { useTheme } from "../context/ThemeContext";
+import { Logo } from "../components/Logo";
 import { Screen, Input, PrimaryButton, GhostButton, Divider } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
-import { MultiLingoIcon } from "../components/MultiLingoLogo";
+import { validateEmail, validatePassword, sanitizeInput } from "../utils/validation";
+import { theme } from "../theme/theme";
 
 WebBrowser.maybeCompleteAuthSession();
 
-// From the "Multilingo Web client" created in Google Cloud Console.
 const GOOGLE_WEB_CLIENT_ID = "144534655616-slc486ameva765nqr3r943ispb631qnl.apps.googleusercontent.com";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Login">;
 
 export default function LoginScreen({ navigation }: Props) {
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
   const { login, loginWithGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
 
@@ -45,16 +43,28 @@ export default function LoginScreen({ navigation }: Props) {
   }, [response]);
 
   async function handleLogin() {
-    if (!email || !password) {
-      Alert.alert("Missing info", "Please enter your email and password.");
+    setErrorMessage(null);
+    const sanitizedEmail = sanitizeInput(email);
+
+    // Form Validation
+    const emailVal = validateEmail(sanitizedEmail);
+    if (!emailVal.isValid) {
+      setErrorMessage(emailVal.error || "Invalid email format.");
       return;
     }
+
+    const passVal = validatePassword(password);
+    if (!passVal.isValid) {
+      setErrorMessage(passVal.error || "Invalid password.");
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await login(email, password);
-      // AuthContext user change drives navigation to the main app automatically.
+      await login(sanitizedEmail, password);
     } catch (err: any) {
-      Alert.alert("Login failed", err?.response?.data?.error || "Please try again.");
+      const apiError = err?.response?.data?.error || "Invalid email or password. Please check your credentials.";
+      setErrorMessage(apiError);
     } finally {
       setSubmitting(false);
     }
@@ -63,37 +73,111 @@ export default function LoginScreen({ navigation }: Props) {
   return (
     <Screen>
       <View style={styles.header}>
-        <MultiLingoIcon width={52} />
+        <Logo size="lg" variant="default" showSubtitle={true} />
         <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.subtitle}>Continue your language journey</Text>
+        <Text style={styles.subtitle}>Sign in to continue your language learning journey</Text>
       </View>
 
-      <Input placeholder="Email address" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <Input placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
-      <Text style={styles.forgot} onPress={() => navigation.navigate("ForgotPassword")}>Forgot password?</Text>
+      {errorMessage && (
+        <View style={styles.errorBanner}>
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        </View>
+      )}
 
-      <PrimaryButton title={submitting ? "Signing in..." : "Sign in"} onPress={handleLogin} disabled={submitting} />
+      <Input
+        placeholder="Email address"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={(txt) => {
+          setEmail(txt);
+          setErrorMessage(null);
+        }}
+      />
+      <Input
+        placeholder="Password"
+        secureTextEntry
+        value={password}
+        onChangeText={(txt) => {
+          setPassword(txt);
+          setErrorMessage(null);
+        }}
+      />
+
+      <TouchableOpacity onPress={() => navigation.navigate("ForgotPassword")}>
+        <Text style={styles.forgot}>Forgot password?</Text>
+      </TouchableOpacity>
+
+      <PrimaryButton
+        title={submitting ? "Signing in..." : "Sign in"}
+        onPress={handleLogin}
+        disabled={submitting}
+      />
 
       <Divider />
+
       <GhostButton
         title={googleSubmitting ? "Signing in..." : "Continue with Google"}
         onPress={() => promptAsync()}
         disabled={!request || googleSubmitting}
       />
 
-      <Text style={styles.switchText} onPress={() => navigation.navigate("Register")}>
-        Don't have an account? <Text style={{ color: colors.gold }}>Sign up</Text>
-      </Text>
+      <TouchableOpacity onPress={() => navigation.navigate("Register")}>
+        <Text style={styles.switchText}>
+          Don't have an account? <Text style={styles.linkText}>Sign up</Text>
+        </Text>
+      </TouchableOpacity>
     </Screen>
   );
 }
 
-function makeStyles(colors: Palette) {
-  return StyleSheet.create({
-  header: { alignItems: "center", marginBottom: 24, marginTop: 40 },
-  title: { fontSize: 22, fontWeight: "600", color: colors.pearl, marginTop: 10 },
-  subtitle: { fontSize: 13, color: colors.slate, marginTop: 4 },
-  forgot: { fontSize: 12, color: colors.gold, textAlign: "right", marginBottom: 16 },
-  switchText: { textAlign: "center", marginTop: 24, color: colors.slate, fontSize: 13 },
+const styles = StyleSheet.create({
+  header: {
+    alignItems: "center",
+    marginBottom: theme.spacing.lg,
+    marginTop: theme.spacing.lg,
+  },
+  title: {
+    fontSize: theme.typography.fontSize.heading,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.textPrimary,
+    marginTop: theme.spacing.md,
+  },
+  subtitle: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.textSecondary,
+    marginTop: theme.spacing.xs,
+    textAlign: "center",
+  },
+  errorBanner: {
+    backgroundColor: "#FEE2E2",
+    borderWidth: 1,
+    borderColor: "#FCA5A5",
+    padding: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+    marginBottom: theme.spacing.md,
+  },
+  errorText: {
+    color: theme.colors.danger,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+    textAlign: "center",
+  },
+  forgot: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.primary,
+    fontWeight: theme.typography.fontWeight.semibold,
+    textAlign: "right",
+    marginBottom: theme.spacing.md,
+  },
+  switchText: {
+    textAlign: "center",
+    marginTop: theme.spacing.lg,
+    color: theme.colors.textSecondary,
+    fontSize: theme.typography.fontSize.sm,
+  },
+  linkText: {
+    color: theme.colors.primary,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
 });
-}

@@ -2,17 +2,14 @@ import React, { useEffect } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AuthStackParamList } from "../types";
-import { radius, Palette } from "../theme/theme";
-import { useTheme } from "../context/ThemeContext";
-import { MultiLingoLogo } from "../components/MultiLingoLogo";
+import { Logo } from "../components/Logo";
+import { theme } from "../theme/theme";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Splash">;
 
-const LANGS = ["Twi", "Ga", "Ewe", "Dagbani", "Hausa"];
+const LANGS = ["Twi", "Ga", "Ewe", "Dagbani", "Hausa", "Fante"];
 
 export default function SplashScreen({ navigation }: Props) {
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
   useEffect(() => {
     const t = setTimeout(() => navigation.replace("Login"), 3000);
     return () => clearTimeout(t);
@@ -20,8 +17,12 @@ export default function SplashScreen({ navigation }: Props) {
 
   return (
     <View style={styles.container}>
-      <MultiLingoLogo width={210} />
-      <Text style={styles.appSub}>Unlock your inner Ghanaian</Text>
+      <View style={styles.logoContainer}>
+        <Logo size="xl" variant="white-text" showSubtitle={true} />
+      </View>
+
+      <Text style={styles.appSub}>Empowering Ghanaian Language & Culture</Text>
+
       <View style={styles.pillRow}>
         {LANGS.map((l) => (
           <View key={l} style={styles.pill}>
@@ -33,12 +34,44 @@ export default function SplashScreen({ navigation }: Props) {
   );
 }
 
-function makeStyles(colors: Palette) {
-  return StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.navy, alignItems: "center", justifyContent: "center", gap: 10 },
-  appSub: { fontSize: 12, color: colors.slate, letterSpacing: 1.5, textTransform: "uppercase", marginTop: 10, marginBottom: 14 },
-  pillRow: { flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: "center", paddingHorizontal: 40 },
-  pill: { borderWidth: 1, borderColor: "rgba(212,168,67,0.3)", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  pillText: { fontSize: 11, color: colors.gold },
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: theme.spacing.lg,
+  },
+  logoContainer: {
+    marginBottom: theme.spacing.xl,
+  },
+  appSub: {
+    fontSize: 13,
+    color: "#E2E8F0",
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    marginBottom: theme.spacing.xl,
+    fontWeight: "500",
+    textAlign: "center",
+  },
+  pillRow: {
+    flexDirection: "row",
+    gap: 8,
+    flexWrap: "wrap",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  pill: {
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  pillText: {
+    fontSize: 12,
+    color: "#FFFFFF",
+    fontWeight: "600",
+  },
 });
-}

@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { View, Text, TouchableOpacity, Animated, StyleSheet, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "../theme/theme";
+import { theme } from "../theme/theme";
 
 export type OrbDestination = "Dashboard" | "SkillTree" | "Translate" | "Leaderboard" | "Profile";
 
@@ -23,11 +23,6 @@ const ITEMS: { key: OrbDestination; icon: keyof typeof Ionicons.glyphMap; label:
 
 const RADIUS = 78;
 
-/**
- * Radial "orb" navigation: a gold globe button sits fixed at the bottom-center
- * of the screen. Tapping it blooms 5 destination nodes in an arc above it;
- * tapping a node navigates and collapses the menu automatically.
- */
 export default function OrbNav({ active, onNavigate, onLongPressSettings, isPremium }: OrbNavProps) {
   const [open, setOpen] = useState(false);
   const anim = useRef(new Animated.Value(0)).current;
@@ -74,7 +69,7 @@ export default function OrbNav({ active, onNavigate, onLongPressSettings, isPrem
             ]}
           >
             <TouchableOpacity style={styles.nodeTouchable} onPress={() => handleSelect(item.key)}>
-              <Ionicons name={item.icon} size={17} color={colors.gold} />
+              <Ionicons name={item.icon} size={18} color={theme.colors.primary} />
               <Text style={styles.nodeLabel}>{item.label}</Text>
             </TouchableOpacity>
           </Animated.View>
@@ -87,10 +82,10 @@ export default function OrbNav({ active, onNavigate, onLongPressSettings, isPrem
         onLongPress={onLongPressSettings}
         activeOpacity={0.85}
       >
-        <Ionicons name="globe-outline" size={24} color={colors.navy} />
+        <Ionicons name="globe-outline" size={26} color="#FFFFFF" />
         {isPremium && (
           <View style={styles.crownBadge}>
-            <Ionicons name="medal" size={9} color={colors.gold} />
+            <Ionicons name="star" size={10} color="#F59E0B" />
           </View>
         )}
       </TouchableOpacity>
@@ -111,50 +106,48 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.gold,
+    backgroundColor: theme.colors.primary,
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.25)",
+    borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: colors.gold,
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 0 },
+    shadowColor: theme.colors.primary,
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 8,
     zIndex: 2,
   },
   crownBadge: {
     position: "absolute",
-    top: -6,
-    right: -6,
-    backgroundColor: colors.navy,
+    top: -4,
+    right: -4,
+    backgroundColor: "#FFFFFF",
     borderRadius: 8,
     width: 16,
     height: 16,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.gold,
+    borderColor: theme.colors.primary,
   },
   node: {
     position: "absolute",
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.card,
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: "rgba(212,168,67,0.35)",
+    borderColor: theme.colors.border,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,
+    elevation: 4,
   },
   nodeActive: {
-    borderColor: colors.gold,
-    shadowColor: colors.gold,
-    shadowOpacity: 0.6,
-    shadowRadius: 6,
-    elevation: 6,
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryLight,
   },
   nodeTouchable: { alignItems: "center", justifyContent: "center" },
-  nodeLabel: { fontSize: 7, color: colors.slate, marginTop: 1 },
+  nodeLabel: { fontSize: 8, color: theme.colors.textPrimary, marginTop: 1, fontWeight: "600" },
 });

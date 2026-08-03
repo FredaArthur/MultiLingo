@@ -2,50 +2,64 @@ import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
+import * as Speech from "expo-speech";
 import { LearningStackParamList } from "../types";
-import { radius, Palette } from "../theme/theme";
-import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
+import { theme } from "../theme/theme";
 
 type Props = NativeStackScreenProps<LearningStackParamList, "Listening">;
 
-// Demo content — wire this up to real audio clips once vocabulary.audio_url is populated.
 const OPTIONS = ["Medaase", "Maakye", "Wo ho te sɛn?", "Yɛfrɛ me"];
 const CORRECT = "Wo ho te sɛn?";
 
 export default function ListeningScreen({ navigation }: Props) {
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
   const [selected, setSelected] = useState<string | null>(null);
 
-  return (
-    <Screen scroll={false} style={{ padding: 20, justifyContent: "center" }}>
-      <Text style={styles.question}>Tap the word you hear</Text>
+  const speak = () => {
+    Speech.speak("Wo ho te sɛn?", { language: "en" });
+  };
 
-      <TouchableOpacity style={styles.bigAudioBtn}>
-        <Ionicons name="headset-outline" size={26} color={colors.gold} />
+  return (
+    <Screen scroll={false} style={styles.container}>
+      <Text style={styles.question}>Tap the phrase you hear</Text>
+
+      <TouchableOpacity style={styles.bigAudioBtn} onPress={speak}>
+        <Ionicons name="headset" size={32} color={theme.colors.primary} />
       </TouchableOpacity>
-      <Text style={styles.caption}>Native speaker — Kumasi dialect</Text>
+      <Text style={styles.caption}>Ghanaian Speaker · Audio Pronunciation</Text>
 
       <View style={styles.choiceGrid}>
         {OPTIONS.map((opt) => {
           const isCorrectPick = selected === opt && opt === CORRECT;
+          const isWrongPick = selected === opt && opt !== CORRECT;
           return (
             <TouchableOpacity
               key={opt}
-              style={[styles.choice, isCorrectPick && styles.choiceCorrect]}
+              style={[
+                styles.choice,
+                isCorrectPick && styles.choiceCorrect,
+                isWrongPick && styles.choiceWrong,
+              ]}
               onPress={() => setSelected(opt)}
             >
-              <Text style={[styles.choiceText, isCorrectPick && { color: "#6EDBA9" }]}>{opt}</Text>
+              <Text
+                style={[
+                  styles.choiceText,
+                  isCorrectPick && styles.textCorrect,
+                  isWrongPick && styles.textWrong,
+                ]}
+              >
+                {opt}
+              </Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      <View style={{ marginTop: 20 }}>
+      <View style={{ marginTop: 24, width: "100%" }}>
         <View style={styles.xpLabelRow}>
-          <Text style={styles.xpLabel}>Accuracy</Text>
-          <Text style={[styles.xpLabel, { color: colors.gold }]}>84%</Text>
+          <Text style={styles.xpLabel}>Listening Accuracy</Text>
+          <Text style={styles.xpValue}>84%</Text>
         </View>
         <View style={styles.xpTrack}>
           <View style={[styles.xpFill, { width: "84%" }]} />
@@ -61,39 +75,112 @@ export default function ListeningScreen({ navigation }: Props) {
   );
 }
 
-function makeStyles(colors: Palette) {
-  return StyleSheet.create({
-  question: { fontSize: 15, fontWeight: "600", color: colors.pearl, textAlign: "center", marginBottom: 16 },
+const styles = StyleSheet.create({
+  container: {
+    padding: theme.spacing.lg,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  question: {
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.textPrimary,
+    textAlign: "center",
+    marginBottom: theme.spacing.xl,
+  },
   bigAudioBtn: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "rgba(212,168,67,0.15)",
-    borderWidth: 1.5,
-    borderColor: colors.gold,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
     alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+    marginBottom: theme.spacing.sm,
+    elevation: 3,
   },
-  caption: { fontSize: 11, color: colors.slate, textAlign: "center", marginBottom: 16 },
-  choiceGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "space-between" },
+  caption: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    textAlign: "center",
+    marginBottom: theme.spacing.xl,
+    fontWeight: theme.typography.fontWeight.medium,
+  },
+  choiceGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.sm,
+    justifyContent: "space-between",
+    width: "100%",
+  },
   choice: {
     width: "48%",
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: "rgba(212,168,67,0.15)",
-    borderRadius: radius.md,
-    paddingVertical: 16,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.md,
     alignItems: "center",
+    elevation: 1,
   },
-  choiceCorrect: { backgroundColor: "rgba(45,174,116,0.12)", borderColor: colors.success },
-  choiceText: { fontSize: 13, color: colors.pearl, textAlign: "center" },
-  xpLabelRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
-  xpLabel: { fontSize: 11, color: colors.slate },
-  xpTrack: { height: 6, backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 3 },
-  xpFill: { height: 6, backgroundColor: colors.gold, borderRadius: 3 },
-  continueBtn: { backgroundColor: colors.gold, borderRadius: radius.md, paddingVertical: 14, alignItems: "center", marginTop: 20 },
-  continueText: { color: colors.navy, fontWeight: "700" },
+  choiceCorrect: {
+    backgroundColor: "#D1FAE5",
+    borderColor: "#10B981",
+  },
+  choiceWrong: {
+    backgroundColor: "#FEE2E2",
+    borderColor: "#EF4444",
+  },
+  choiceText: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textPrimary,
+    textAlign: "center",
+  },
+  textCorrect: {
+    color: "#065F46",
+  },
+  textWrong: {
+    color: "#991B1B",
+  },
+  xpLabelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+  xpLabel: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+  },
+  xpValue: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.primary,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+  xpTrack: {
+    height: 8,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  xpFill: {
+    height: 8,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 4,
+  },
+  continueBtn: {
+    width: "100%",
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.md,
+    alignItems: "center",
+    marginTop: theme.spacing.xl,
+  },
+  continueText: {
+    color: "#FFFFFF",
+    fontWeight: theme.typography.fontWeight.bold,
+    fontSize: theme.typography.fontSize.md,
+  },
 });
-}

@@ -1,25 +1,25 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
-import { radius, Palette } from "../theme/theme";
-import { useTheme } from "../context/ThemeContext";
+import { Ionicons } from "@expo/vector-icons";
 import { Screen, Input } from "../components/ui";
 import MainLayout from "../components/MainLayout";
+import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
-import { apiClient } from "../api/client";
+import { ghanaNlpApi } from "../api/ghanaNlp";
 import { LanguageCode } from "../types";
+import { theme } from "../theme/theme";
 
-const LANGUAGE_NAMES: Record<LanguageCode, string> = {
-  twi: "Twi",
+const LANGUAGE_NAMES: Record<string, string> = {
+  twi: "Twi (Akan)",
   ga: "Ga",
   ewe: "Ewe",
   dagbani: "Dagbani",
   hausa: "Hausa",
+  fante: "Fante",
 };
 
 export default function TranslateScreen() {
   const { user } = useAuth();
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
   const languageCode = (user?.selected_language as LanguageCode) || "twi";
   const [direction, setDirection] = useState<"en_to_local" | "local_to_en">("en_to_local");
   const [input, setInput] = useState("");
@@ -28,8 +28,9 @@ export default function TranslateScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const fromLang = direction === "en_to_local" ? "English" : LANGUAGE_NAMES[languageCode];
-  const toLang = direction === "en_to_local" ? LANGUAGE_NAMES[languageCode] : "English";
+  const localLangName = LANGUAGE_NAMES[languageCode] || "Ghanaian Language";
+  const fromLang = direction === "en_to_local" ? "English" : localLangName;
+  const toLang = direction === "en_to_local" ? localLangName : "English";
 
   function swap() {
     setDirection((d) => (d === "en_to_local" ? "local_to_en" : "en_to_local"));
@@ -38,25 +39,28 @@ export default function TranslateScreen() {
     setInput("");
   }
 
-  async function translate() {
+  async function handleTranslate() {
     if (!input.trim()) return;
     setLoading(true);
     setMessage(null);
     try {
-      const { data } = await apiClient.post("/translate", {
+      const sourceLang = direction === "en_to_local" ? "en" : languageCode;
+      const targetLang = direction === "en_to_local" ? languageCode : "en";
+
+      const response = await ghanaNlpApi.translateText({
         text: input.trim(),
-        languageCode,
-        direction,
+        sourceLanguage: sourceLang,
+        targetLanguage: targetLang,
       });
-      if (data.translatedText) {
-        setResult(data.translatedText);
-        setPhonetic(data.phonetic);
+
+      if (response.translatedText) {
+        setResult(response.translatedText);
       } else {
         setResult(null);
-        setMessage(data.message || "No match yet for this phrase.");
+        setMessage("No translation found for this phrase.");
       }
     } catch {
-      setMessage("Couldn't reach the translator — check your connection.");
+      setMessage("Couldn't connect to Ghana NLP Translation Service. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -65,36 +69,57 @@ export default function TranslateScreen() {
   return (
     <MainLayout active="Translate">
       <Screen>
+        <View style={styles.topHeader}>
+          <Logo size="sm" variant="default" />
+          <Text style={styles.title}>Ghana NLP Translation</Text>
+        </View>
+
+        {/* Swap Bar */}
         <View style={styles.swapBar}>
           <View style={styles.langBadge}>
             <Text style={styles.langBadgeText}>{fromLang}</Text>
           </View>
           <TouchableOpacity style={styles.swapBtn} onPress={swap}>
-            <Text style={{ color: colors.gold }}>⇄</Text>
+            <Ionicons name="swap-horizontal" size={20} color={theme.colors.primary} />
           </TouchableOpacity>
           <View style={styles.langBadge}>
             <Text style={styles.langBadgeText}>{toLang}</Text>
           </View>
         </View>
 
-        <Input value={input} onChangeText={setInput} onSubmitEditing={translate} placeholder="Type a phrase..." multiline />
+        <Input
+          value={input}
+          onChangeText={setInput}
+          onSubmitEditing={handleTranslate}
+          placeholder={`Type phrase in ${fromLang}...`}
+          multiline
+        />
 
         <View style={styles.resultBox}>
           {loading ? (
-            <ActivityIndicator color={colors.gold} />
+            <ActivityIndicator color={theme.colors.primary} />
           ) : result ? (
             <>
               <Text style={styles.resultText}>{result}</Text>
               {phonetic && <Text style={styles.phoneticText}>{phonetic}</Text>}
             </>
           ) : (
-            <Text style={styles.placeholderText}>{message || "Your translation will appear here."}</Text>
+            <Text style={styles.placeholderText}>
+              {message || "Your translation will appear here..."}
+            </Text>
           )}
         </View>
 
         <View style={styles.actionsRow}>
-          <TouchableOpacity style={styles.actionBtn} onPress={translate}>
-            <Text style={styles.actionText}>Translate</Text>
+          <TouchableOpacity
+            style={[styles.actionBtn, !input.trim() && styles.actionBtnDisabled]}
+            onPress={handleTranslate}
+            disabled={!input.trim() || loading}
+          >
+            <Ionicons name="language" size={18} color="#FFFFFF" />
+            <Text style={styles.actionText}>
+              {loading ? "Translating..." : "Translate"}
+            </Text>
           </TouchableOpacity>
         </View>
       </Screen>
@@ -102,53 +127,94 @@ export default function TranslateScreen() {
   );
 }
 
-function makeStyles(colors: Palette) {
-  return StyleSheet.create({
-    swapBar: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
-    langBadge: {
-      flex: 1,
-      backgroundColor: colors.overlayWhite08,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.sm,
-      paddingVertical: 8,
-      alignItems: "center",
-    },
-    langBadgeText: { fontSize: 12, fontWeight: "600", color: colors.pearl },
-    swapBtn: {
-      width: 30,
-      height: 30,
-      borderRadius: 15,
-      backgroundColor: colors.overlayGold15,
-      borderWidth: 1,
-      borderColor: colors.borderStrong,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    resultBox: {
-      backgroundColor: colors.overlayWhite05,
-      borderWidth: 1,
-      borderColor: colors.overlayWhite08,
-      borderRadius: radius.lg,
-      padding: 14,
-      minHeight: 60,
-      marginBottom: 14,
-      justifyContent: "center",
-    },
-    resultText: { fontSize: 15, color: colors.pearl },
-    phoneticText: { fontSize: 12, color: colors.slate, marginTop: 4, fontStyle: "italic" },
-    placeholderText: { fontSize: 13, color: colors.slate },
-    actionsRow: { flexDirection: "row", gap: 8 },
-    actionBtn: {
-      flex: 1,
-      backgroundColor: colors.overlayGold10,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.sm,
-      paddingVertical: 10,
-      alignItems: "center",
-    },
-    actionBtnDisabled: { opacity: 0.4 },
-    actionText: { fontSize: 11, color: colors.gold, fontWeight: "600" },
-  });
-}
+const styles = StyleSheet.create({
+  topHeader: {
+    marginBottom: theme.spacing.md,
+  },
+  title: {
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.textPrimary,
+    marginTop: theme.spacing.xs,
+  },
+  swapBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+  },
+  langBadge: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.sm,
+    alignItems: "center",
+    elevation: 1,
+  },
+  langBadgeText: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textPrimary,
+  },
+  swapBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  resultBox: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    minHeight: 100,
+    marginBottom: theme.spacing.md,
+    justifyContent: "center",
+    elevation: 1,
+  },
+  resultText: {
+    fontSize: theme.typography.fontSize.md,
+    color: theme.colors.textPrimary,
+    fontWeight: theme.typography.fontWeight.medium,
+  },
+  phoneticText: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    marginTop: 4,
+    fontStyle: "italic",
+  },
+  placeholderText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.textMuted,
+  },
+  actionsRow: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.md,
+    elevation: 2,
+  },
+  actionBtnDisabled: {
+    backgroundColor: "#CBD5E1",
+  },
+  actionText: {
+    fontSize: theme.typography.fontSize.md,
+    color: "#FFFFFF",
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+});
