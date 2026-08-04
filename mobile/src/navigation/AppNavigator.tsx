@@ -9,6 +9,7 @@ import { MultiLingoIcon } from "../components/MultiLingoLogo";
 import SplashScreen from "../screens/SplashScreen";
 import LoginScreen from "../screens/LoginScreen";
 import RegisterScreen from "../screens/RegisterScreen";
+import VerifyRegistrationScreen from "../screens/VerifyRegistrationScreen";
 import ForgotPasswordScreen from "../screens/ForgotPasswordScreen";
 import ResetPasswordScreen from "../screens/ResetPasswordScreen";
 import LanguagePickerScreen from "../screens/LanguagePickerScreen";
@@ -74,6 +75,7 @@ export default function AppNavigator() {
             <Stack.Screen name="Splash" component={asScreen(SplashScreen)} options={{ headerShown: false }} />
             <Stack.Screen name="Login" component={asScreen(LoginScreen)} options={{ headerShown: false }} />
             <Stack.Screen name="Register" component={asScreen(RegisterScreen)} options={{ headerShown: false }} />
+            <Stack.Screen name="VerifyRegistration" component={asScreen(VerifyRegistrationScreen)} options={{ title: "" }} />
             <Stack.Screen name="ForgotPassword" component={asScreen(ForgotPasswordScreen)} options={{ title: "" }} />
             <Stack.Screen name="ResetPassword" component={asScreen(ResetPasswordScreen)} options={{ title: "" }} />
           </>

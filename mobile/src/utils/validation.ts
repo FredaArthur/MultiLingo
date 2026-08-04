@@ -29,7 +29,7 @@ export const validateEmail = (email: string): ValidationResult => {
     return { isValid: false, error: "Email address is required." };
   }
 
-  // Strict email regex pattern
+  // Standard robust email regex pattern
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   if (!emailRegex.test(trimmed)) {
     return { isValid: false, error: "Please enter a valid email address (e.g. user@domain.com)." };
@@ -48,17 +48,8 @@ export const validatePassword = (password: string): ValidationResult => {
   if (!password) {
     return { isValid: false, error: "Password is required." };
   }
-  if (password.length < 8) {
-    return { isValid: false, error: "Password must be at least 8 characters long." };
-  }
-  if (!/[A-Z]/.test(password)) {
-    return { isValid: false, error: "Password must contain at least one uppercase letter." };
-  }
-  if (!/[a-z]/.test(password)) {
-    return { isValid: false, error: "Password must contain at least one lowercase letter." };
-  }
-  if (!/[0-9]/.test(password)) {
-    return { isValid: false, error: "Password must contain at least one number." };
+  if (password.length < 6) {
+    return { isValid: false, error: "Password must be at least 6 characters long." };
   }
   return { isValid: true };
 };

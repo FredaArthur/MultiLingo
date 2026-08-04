@@ -1,19 +1,19 @@
 package com.multilingo.dto;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class ResetPasswordRequest {
-    @NotBlank
-    @Email
+    @NotBlank(message = "Email address is required")
+    @Pattern(regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", message = "Please enter a valid email address")
     private String email;
 
-    @NotBlank
+    @NotBlank(message = "Verification code is required")
     private String code;
 
-    @NotBlank
-    @Size(min = 6)
+    @NotBlank(message = "New password is required")
+    @Size(min = 6, message = "New password must be at least 6 characters long")
     private String newPassword;
 
     public String getEmail() { return email; }

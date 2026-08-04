@@ -63,6 +63,7 @@ export type AuthStackParamList = {
   Splash: undefined;
   Login: undefined;
   Register: undefined;
+  VerifyRegistration: { fullName: string; email: string; password: string };
   ForgotPassword: undefined;
   ResetPassword: { email: string };
   LanguagePicker: undefined;

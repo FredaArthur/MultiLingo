@@ -6,10 +6,13 @@ import com.multilingo.dto.LoginRequest;
 import com.multilingo.dto.MessageResponse;
 import com.multilingo.dto.RegisterRequest;
 import com.multilingo.dto.ResetPasswordRequest;
+import com.multilingo.dto.SendRegisterCodeRequest;
 import com.multilingo.entity.PasswordResetCode;
+import com.multilingo.entity.RegistrationVerificationCode;
 import com.multilingo.entity.User;
 import com.multilingo.exception.ApiException;
 import com.multilingo.repository.PasswordResetCodeRepository;
+import com.multilingo.repository.RegistrationVerificationCodeRepository;
 import com.multilingo.repository.UserRepository;
 import com.multilingo.security.JwtService;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,6 +38,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final PasswordResetCodeRepository passwordResetCodeRepository;
+    private final RegistrationVerificationCodeRepository registrationVerificationCodeRepository;
     private final EmailService emailService;
     private final RestTemplate restTemplate;
 
@@ -42,14 +46,40 @@ public class AuthService {
     private String googleWebClientId;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       PasswordResetCodeRepository passwordResetCodeRepository, EmailService emailService,
-                       RestTemplate restTemplate) {
+                       PasswordResetCodeRepository passwordResetCodeRepository,
+                       RegistrationVerificationCodeRepository registrationVerificationCodeRepository,
+                       EmailService emailService, RestTemplate restTemplate) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.passwordResetCodeRepository = passwordResetCodeRepository;
+        this.registrationVerificationCodeRepository = registrationVerificationCodeRepository;
         this.emailService = emailService;
         this.restTemplate = restTemplate;
+    }
+
+    public MessageResponse sendRegisterCode(SendRegisterCodeRequest req) {
+        String email = req.getEmail() != null ? req.getEmail().trim().toLowerCase() : "";
+        if (userRepository.existsByEmail(email)) {
+            throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists");
+        }
+
+        String code = String.format("%06d", new SecureRandom().nextInt(1_000_000));
+        RegistrationVerificationCode regCode = new RegistrationVerificationCode();
+        regCode.setEmail(email);
+        regCode.setCode(code);
+        regCode.setExpiresAt(OffsetDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES));
+        registrationVerificationCodeRepository.save(regCode);
+
+        try {
+            emailService.sendRegistrationVerificationCode(email, code);
+            System.out.println("📧 [SMTP EMAIL] Sent registration code to " + email);
+        } catch (Exception e) {
+            System.out.println("🔑 [DEV MODE CODE] Registration verification code for " + email + ": " + code);
+            System.err.println("Failed to send registration email via SMTP: " + e.getMessage());
+        }
+
+        return new MessageResponse("Verification code sent to " + email);
     }
 
     public AuthResponse register(RegisterRequest req) {
@@ -58,11 +88,23 @@ public class AuthService {
             throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists");
         }
 
+        String code = req.getCode() != null ? req.getCode().trim() : "";
+        RegistrationVerificationCode regCode = registrationVerificationCodeRepository
+                .findFirstByEmailAndCodeAndUsedFalseOrderByCreatedAtDesc(email, code)
+                .orElse(null);
+
+        if (regCode == null || regCode.getExpiresAt().isBefore(OffsetDateTime.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code");
+        }
+
         User user = new User();
         user.setDisplayName(req.getFullName());
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         userRepository.save(user);
+
+        regCode.setUsed(true);
+        registrationVerificationCodeRepository.save(regCode);
 
         String token = jwtService.generateToken(user.getId(), user.getEmail());
         return new AuthResponse(token, user);

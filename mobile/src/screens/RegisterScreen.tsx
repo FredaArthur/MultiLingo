@@ -5,6 +5,7 @@ import { AuthStackParamList } from "../types";
 import { Logo } from "../components/Logo";
 import { Screen, Input, PrimaryButton, GhostButton, Divider } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { apiClient } from "../api/client";
 import {
   validateFullName,
   validateEmail,
@@ -59,23 +60,27 @@ export default function RegisterScreen({ navigation }: Props) {
       return;
     }
 
-    // Prompt user to verify email accuracy
+    // Prompt user to verify email accuracy and send verification OTP code
     Alert.alert(
       "Confirm Email Address",
-      `Is "${sanitizedEmail}" correct? You will need access to this email address to reset your password or recover your account.`,
+      `We will send a 6-digit verification code to "${sanitizedEmail}". Please make sure you have access to this inbox.`,
       [
         { text: "Edit Email", style: "cancel" },
         {
-          text: "Yes, Confirm",
+          text: "Send Code & Continue",
           onPress: async () => {
             setSubmitting(true);
             try {
-              await register(sanitizedName, sanitizedEmail, password);
-              navigation.replace("LanguagePicker");
+              await apiClient.post("/auth/send-register-code", { email: sanitizedEmail });
+              navigation.navigate("VerifyRegistration", {
+                fullName: sanitizedName,
+                email: sanitizedEmail,
+                password,
+              });
             } catch (err: any) {
               const apiError =
                 err?.response?.data?.error ||
-                "Registration failed. An account with this email may already exist.";
+                "Could not send verification code. An account with this email may already exist.";
               setErrorMessage(apiError);
             } finally {
               setSubmitting(false);

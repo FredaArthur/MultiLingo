@@ -10,7 +10,7 @@ interface AuthContextValue {
   onboarded: boolean;
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
-  register: (fullName: string, email: string, password: string) => Promise<void>;
+  register: (fullName: string, email: string, password: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
   updateLanguage: (languageCode: LanguageCode) => Promise<void>;
@@ -60,8 +60,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOnboarded(true);
   }
 
-  async function register(fullName: string, email: string, password: string) {
-    const { data } = await apiClient.post("/auth/register", { fullName, email, password });
+  async function register(fullName: string, email: string, password: string, code: string) {
+    const { data } = await apiClient.post("/auth/register", { fullName, email, password, code });
     await persistSession(data.token, data.user);
     // New users must go through LanguagePicker -> DailyGoal before reaching the main app.
     await AsyncStorage.setItem("onboarded", "false");
