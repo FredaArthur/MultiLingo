@@ -1,5 +1,4 @@
 const { getDefaultConfig } = require("expo/metro-config");
-const path = require("path");
 
 const config = getDefaultConfig(__dirname);
 
@@ -11,7 +10,7 @@ config.resolver.blockList = [
   /.*\.log$/,
 ];
 
-// Restrict Metro file watcher strictly to the mobile directory
-config.watchFolders = [path.resolve(__dirname)];
+// Restrict Metro file watcher strictly to the mobile directory only
+config.watchFolders = [__dirname];
 
 module.exports = config;
