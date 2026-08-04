@@ -60,35 +60,17 @@ export default function RegisterScreen({ navigation }: Props) {
       return;
     }
 
-    // Prompt user to verify email accuracy and send verification OTP code
-    Alert.alert(
-      "Confirm Email Address",
-      `We will send a 6-digit verification code to "${sanitizedEmail}". Please make sure you have access to this inbox.`,
-      [
-        { text: "Edit Email", style: "cancel" },
-        {
-          text: "Send Code & Continue",
-          onPress: async () => {
-            setSubmitting(true);
-            try {
-              await apiClient.post("/auth/send-register-code", { email: sanitizedEmail });
-              navigation.navigate("VerifyRegistration", {
-                fullName: sanitizedName,
-                email: sanitizedEmail,
-                password,
-              });
-            } catch (err: any) {
-              const apiError =
-                err?.response?.data?.error ||
-                "Could not send verification code. An account with this email may already exist.";
-              setErrorMessage(apiError);
-            } finally {
-              setSubmitting(false);
-            }
-          },
-        },
-      ]
-    );
+    setSubmitting(true);
+    try {
+      await register(sanitizedName, sanitizedEmail, password);
+    } catch (err: any) {
+      const apiError =
+        err?.response?.data?.error ||
+        "Could not create account. Please try again.";
+      setErrorMessage(apiError);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (

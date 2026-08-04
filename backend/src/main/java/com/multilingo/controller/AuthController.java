@@ -17,11 +17,6 @@ public class AuthController {
         this.authService = authService;
     }
 
-    @PostMapping("/send-register-code")
-    public MessageResponse sendRegisterCode(@Valid @RequestBody SendRegisterCodeRequest req) {
-        return authService.sendRegisterCode(req);
-    }
-
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(req));

@@ -10,8 +10,7 @@ interface AuthContextValue {
   onboarded: boolean;
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
-  devAdminLogin: (email?: string, name?: string) => Promise<void>;
-  register: (fullName: string, email: string, password: string, code: string) => Promise<void>;
+  register: (fullName: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
   updateLanguage: (languageCode: LanguageCode) => Promise<void>;
@@ -51,13 +50,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOnboarded(true);
   }
 
-  async function devAdminLogin(email?: string, name?: string) {
-    const { data } = await apiClient.post("/admin/dev-login", { email, name });
-    await persistSession(data.token, data.user);
-    await AsyncStorage.setItem("onboarded", "true");
-    setOnboarded(true);
-  }
-
   async function loginWithGoogle(idToken: string) {
     const { data } = await apiClient.post("/auth/google", { idToken });
     await persistSession(data.token, data.user);
@@ -68,8 +60,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOnboarded(true);
   }
 
-  async function register(fullName: string, email: string, password: string, code: string) {
-    const { data } = await apiClient.post("/auth/register", { fullName, email, password, code });
+  async function register(fullName: string, email: string, password: string) {
+    const { data } = await apiClient.post("/auth/register", { fullName, email, password });
     await persistSession(data.token, data.user);
     // New users must go through LanguagePicker -> DailyGoal before reaching the main app.
     await AsyncStorage.setItem("onboarded", "false");
@@ -104,7 +96,7 @@ async function refreshUser() {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, onboarded, login, loginWithGoogle, devAdminLogin, register, logout, completeOnboarding, updateLanguage, refreshUser }}
+      value={{ user, loading, onboarded, login, loginWithGoogle, register, logout, completeOnboarding, updateLanguage, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

@@ -171,10 +171,6 @@ export default function SettingsScreen() {
         <Text style={styles.label}>About MultiLingo</Text>
         <Text style={styles.value}>›</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={styles.row} onPress={() => navigation.navigate("AdminPanel")}>
-        <Text style={[styles.label, { color: colors.gold }]}>🛠️ Developer & Admin Tools</Text>
-        <Text style={[styles.value, { color: colors.gold }]}>›</Text>
-      </TouchableOpacity>
 
       <TouchableOpacity onPress={logout} style={{ marginTop: 20 }}>
         <Text style={{ color: colors.danger, textAlign: "center", fontSize: 13 }}>Sign out</Text>

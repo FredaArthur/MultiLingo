@@ -9,7 +9,6 @@ import { MultiLingoIcon } from "../components/MultiLingoLogo";
 import SplashScreen from "../screens/SplashScreen";
 import LoginScreen from "../screens/LoginScreen";
 import RegisterScreen from "../screens/RegisterScreen";
-import VerifyRegistrationScreen from "../screens/VerifyRegistrationScreen";
 import ForgotPasswordScreen from "../screens/ForgotPasswordScreen";
 import ResetPasswordScreen from "../screens/ResetPasswordScreen";
 import LanguagePickerScreen from "../screens/LanguagePickerScreen";
@@ -29,7 +28,6 @@ import SettingsScreen from "../screens/SettingsScreen";
 import AccountScreen from "../screens/AccountScreen";
 import AboutScreen from "../screens/AboutScreen";
 import WordGameScreen from "../screens/WordGameScreen";
-import AdminPanelScreen from "../screens/AdminPanelScreen";
 
 const Stack = createNativeStackNavigator<any>();
 
@@ -76,16 +74,13 @@ export default function AppNavigator() {
             <Stack.Screen name="Splash" component={asScreen(SplashScreen)} options={{ headerShown: false }} />
             <Stack.Screen name="Login" component={asScreen(LoginScreen)} options={{ headerShown: false }} />
             <Stack.Screen name="Register" component={asScreen(RegisterScreen)} options={{ headerShown: false }} />
-            <Stack.Screen name="VerifyRegistration" component={asScreen(VerifyRegistrationScreen)} options={{ title: "" }} />
             <Stack.Screen name="ForgotPassword" component={asScreen(ForgotPasswordScreen)} options={{ title: "" }} />
             <Stack.Screen name="ResetPassword" component={asScreen(ResetPasswordScreen)} options={{ title: "" }} />
-            <Stack.Screen name="AdminPanel" component={asScreen(AdminPanelScreen)} options={{ title: "Admin Panel" }} />
           </>
         ) : !onboarded ? (
           <>
             <Stack.Screen name="LanguagePicker" component={asScreen(LanguagePickerScreen)} options={{ title: "" }} />
             <Stack.Screen name="DailyGoal" component={asScreen(DailyGoalScreen)} options={{ title: "" }} />
-            <Stack.Screen name="AdminPanel" component={asScreen(AdminPanelScreen)} options={{ title: "Admin Panel" }} />
           </>
         ) : (
           <>
@@ -105,7 +100,6 @@ export default function AppNavigator() {
             <Stack.Screen name="Account" component={asScreen(AccountScreen)} options={{ title: "Account" }} />
             <Stack.Screen name="About" component={asScreen(AboutScreen)} options={{ title: "About MultiLingo" }} />
             <Stack.Screen name="WordGame" component={asScreen(WordGameScreen)} options={{ title: "Word Builder" }} />
-            <Stack.Screen name="AdminPanel" component={asScreen(AdminPanelScreen)} options={{ title: "Admin Panel" }} />
           </>
         )}
       </Stack.Navigator>

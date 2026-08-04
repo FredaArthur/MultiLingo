@@ -63,12 +63,10 @@ export type AuthStackParamList = {
   Splash: undefined;
   Login: undefined;
   Register: undefined;
-  VerifyRegistration: { fullName: string; email: string; password: string };
   ForgotPassword: undefined;
   ResetPassword: { email: string };
   LanguagePicker: undefined;
   DailyGoal: { languageCode: LanguageCode };
-  AdminPanel: undefined;
 };
 
 // Top-level destinations reachable from the orb nav
@@ -90,7 +88,6 @@ export type LearningStackParamList = {
   Settings: undefined;
   Notifications: undefined;
   Premium: undefined;
-  AdminPanel: undefined;
 };
 
 export type RootStackParamList = AuthStackParamList & OrbStackParamList & LearningStackParamList;

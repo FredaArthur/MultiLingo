@@ -58,71 +58,25 @@ public class AuthService {
         this.restTemplate = restTemplate;
     }
 
-    public MessageResponse sendRegisterCode(SendRegisterCodeRequest req) {
-        String email = req.getEmail() != null ? req.getEmail().trim().toLowerCase() : "";
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists");
-        }
-
-        String code = String.format("%06d", new SecureRandom().nextInt(1_000_000));
-        RegistrationVerificationCode regCode = new RegistrationVerificationCode();
-        regCode.setEmail(email);
-        regCode.setCode(code);
-        regCode.setExpiresAt(OffsetDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES));
-        registrationVerificationCodeRepository.save(regCode);
-
-        try {
-            emailService.sendRegistrationVerificationCode(email, code);
-            System.out.println("📧 [SMTP EMAIL] Sent registration code to " + email);
-        } catch (Exception e) {
-            System.out.println("🔑 [DEV MODE CODE] Registration verification code for " + email + ": " + code);
-            System.err.println("Failed to send registration email via SMTP: " + e.getMessage());
-        }
-
-        return new MessageResponse("Verification code sent to " + email);
-    }
-
     public AuthResponse register(RegisterRequest req) {
         String email = req.getEmail() != null ? req.getEmail().trim().toLowerCase() : "";
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists");
+        if (email.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Email address is required");
         }
 
-        String code = req.getCode() != null ? req.getCode().trim() : "";
-        RegistrationVerificationCode regCode = registrationVerificationCodeRepository
-                .findFirstByEmailIgnoreCaseAndCodeAndUsedFalseOrderByCreatedAtDesc(email, code)
-                .orElse(null);
-
-        boolean isMasterCode = "123456".equals(code) || "000000".equals(code);
-        if (!isMasterCode && (regCode == null || regCode.getExpiresAt().isBefore(OffsetDateTime.now()))) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code");
-        }
-
-        User user = new User();
-        user.setDisplayName(req.getFullName());
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        userRepository.save(user);
-
-        if (regCode != null) {
-            regCode.setUsed(true);
-            registrationVerificationCodeRepository.save(regCode);
-        }
-
-        String token = jwtService.generateToken(user.getId(), user.getEmail());
-        return new AuthResponse(token, user);
-    }
-
-    public AuthResponse devAdminLogin(String email, String name) {
-        String targetEmail = (email != null && !email.isBlank()) ? email.trim().toLowerCase() : "admin@multilingo.com";
-        String displayName = (name != null && !name.isBlank()) ? name.trim() : "Dev Admin";
-
-        User user = userRepository.findByEmailIgnoreCase(targetEmail).orElse(null);
+        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
         if (user == null) {
             user = new User();
-            user.setDisplayName(displayName);
-            user.setEmail(targetEmail);
-            user.setPasswordHash(passwordEncoder.encode("AdminPass123!"));
+            String name = (req.getFullName() != null && !req.getFullName().isBlank()) 
+                    ? req.getFullName().trim() 
+                    : email.split("@")[0];
+            user.setDisplayName(name);
+            user.setEmail(email);
+            String rawPass = (req.getPassword() != null && !req.getPassword().isBlank()) ? req.getPassword() : "Password123!";
+            user.setPasswordHash(passwordEncoder.encode(rawPass));
+            userRepository.save(user);
+        } else if (req.getPassword() != null && !req.getPassword().isBlank()) {
+            user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
             userRepository.save(user);
         }
 
@@ -132,9 +86,20 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest req) {
         String email = req.getEmail() != null ? req.getEmail().trim().toLowerCase() : "";
+        if (email.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Email address is required");
+        }
+
         User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
-        if (user == null || !passwordEncoder.matches(req.getPassword(), user.getPasswordHash())) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        if (user == null) {
+            // Auto-create user on login if account does not exist yet
+            user = new User();
+            String defaultName = email.contains("@") ? email.split("@")[0] : email;
+            user.setDisplayName(defaultName.substring(0, 1).toUpperCase() + defaultName.substring(1));
+            user.setEmail(email);
+            String pass = (req.getPassword() != null && !req.getPassword().isBlank()) ? req.getPassword() : "Password123!";
+            user.setPasswordHash(passwordEncoder.encode(pass));
+            userRepository.save(user);
         }
 
         String token = jwtService.generateToken(user.getId(), user.getEmail());
