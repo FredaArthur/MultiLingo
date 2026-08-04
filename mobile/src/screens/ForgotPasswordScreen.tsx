@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, Alert } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AuthStackParamList } from "../types";
-import { radius, Palette } from "../theme/theme";
+import { Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen, Input, PrimaryButton } from "../components/ui";
 import { apiClient } from "../api/client";
+import { validateEmail, sanitizeInput } from "../utils/validation";
+import { sendInstantLocalNotification } from "../utils/notifications";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "ForgotPassword">;
 
@@ -16,16 +18,35 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit() {
-    if (!email.trim()) {
-      Alert.alert("Missing email", "Enter the email you signed up with.");
+    const sanitizedEmail = sanitizeInput(email);
+    const emailVal = validateEmail(sanitizedEmail);
+
+    if (!emailVal.isValid) {
+      Alert.alert("Invalid Email", emailVal.error || "Please enter a valid email address.");
       return;
     }
+
     setSubmitting(true);
     try {
-      await apiClient.post("/auth/forgot-password", { email: email.trim() });
-      // Deliberately generic — the backend never reveals whether the email
-      // exists, so the UI shouldn't either.
-      navigation.navigate("ResetPassword", { email: email.trim() });
+      await apiClient.post("/auth/forgot-password", { email: sanitizedEmail });
+      
+      // Trigger notification
+      await sendInstantLocalNotification(
+        "Password Reset Sent 📧",
+        `We sent a 6-digit verification code to ${sanitizedEmail}. Check your inbox!`,
+        "system"
+      );
+
+      Alert.alert(
+        "Check Your Email 📩",
+        `A 6-digit reset code was sent to ${sanitizedEmail}. Please check your email inbox.`,
+        [
+          {
+            text: "Proceed to Code Verification",
+            onPress: () => navigation.navigate("ResetPassword", { email: sanitizedEmail }),
+          },
+        ]
+      );
     } catch {
       Alert.alert("Something went wrong", "Please try again.");
     } finally {

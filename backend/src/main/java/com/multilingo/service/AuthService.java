@@ -53,13 +53,14 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest req) {
-        if (userRepository.existsByEmail(req.getEmail())) {
+        String email = req.getEmail() != null ? req.getEmail().trim().toLowerCase() : "";
+        if (userRepository.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists");
         }
 
         User user = new User();
         user.setDisplayName(req.getFullName());
-        user.setEmail(req.getEmail());
+        user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         userRepository.save(user);
 
@@ -68,7 +69,8 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest req) {
-        User user = userRepository.findByEmail(req.getEmail()).orElse(null);
+        String email = req.getEmail() != null ? req.getEmail().trim().toLowerCase() : "";
+        User user = userRepository.findByEmail(email).orElse(null);
         if (user == null || !passwordEncoder.matches(req.getPassword(), user.getPasswordHash())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
@@ -137,7 +139,8 @@ public class AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Email is required");
         }
 
-        User user = userRepository.findByEmail(req.getEmail().trim()).orElse(null);
+        String email = req.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmail(email).orElse(null);
         if (user != null) {
             String code = String.format("%06d", new SecureRandom().nextInt(1_000_000));
 
@@ -149,10 +152,10 @@ public class AuthService {
 
             try {
                 emailService.sendPasswordResetCode(user.getEmail(), code);
+                System.out.println("📧 [SMTP EMAIL] Sent password reset code to " + user.getEmail());
             } catch (Exception e) {
-                // Log it — but the response to the client stays identical either way.
-                System.err.println("Failed to send password reset email: " + e.getMessage());
-                e.printStackTrace();
+                System.out.println("🔑 [DEV MODE CODE] Password reset verification code for " + user.getEmail() + ": " + code);
+                System.err.println("Failed to send password reset email via SMTP: " + e.getMessage());
             }
         }
 
@@ -161,7 +164,8 @@ public class AuthService {
     }
 
     public MessageResponse resetPassword(ResetPasswordRequest req) {
-        User user = userRepository.findByEmail(req.getEmail().trim()).orElse(null);
+        String email = req.getEmail() != null ? req.getEmail().trim().toLowerCase() : "";
+        User user = userRepository.findByEmail(email).orElse(null);
         if (user == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired code");
         }

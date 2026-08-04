@@ -16,7 +16,6 @@ import DailyGoalScreen from "../screens/DailyGoalScreen";
 
 import DashboardScreen from "../screens/DashboardScreen";
 import SkillTreeScreen from "../screens/SkillTreeScreen";
-import TranslateScreen from "../screens/TranslateScreen";
 import LeaderboardScreen from "../screens/LeaderboardScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 
@@ -43,7 +42,7 @@ function HeaderTitle({ title }: { title: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       <MultiLingoIcon width={22} />
-      <Text style={{ color: colors.pearl, fontSize: 17, fontWeight: "600" }}>{title}</Text>
+      <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: "600" }}>{title}</Text>
     </View>
   );
 }
@@ -53,15 +52,15 @@ export default function AppNavigator() {
   const { colors } = useTheme();
 
   const screenOptions = {
-    headerStyle: { backgroundColor: colors.navy },
+    headerStyle: { backgroundColor: colors.surface },
     headerTintColor: colors.gold,
-    headerTitleStyle: { color: colors.pearl },
-    contentStyle: { backgroundColor: colors.navy },
+    headerTitleStyle: { color: colors.textPrimary },
+    contentStyle: { backgroundColor: colors.background },
   } as const;
 
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.navy, justifyContent: "center", alignItems: "center" }}>
+      <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator size="large" color={colors.gold} />
       </View>
     );
@@ -88,7 +87,6 @@ export default function AppNavigator() {
             {/* Orb-reachable top-level screens */}
             <Stack.Screen name="Dashboard" component={asScreen(DashboardScreen)} options={{ headerShown: false }} />
             <Stack.Screen name="SkillTree" component={asScreen(SkillTreeScreen)} options={{ headerTitle: () => <HeaderTitle title="Skill Tree" /> }} />
-            <Stack.Screen name="Translate" component={asScreen(TranslateScreen)} options={{ headerTitle: () => <HeaderTitle title="Translate" /> }} />
             <Stack.Screen name="Leaderboard" component={asScreen(LeaderboardScreen)} options={{ headerTitle: () => <HeaderTitle title="Leaderboard" /> }} />
             <Stack.Screen name="Profile" component={asScreen(ProfileScreen)} options={{ headerTitle: () => <HeaderTitle title="Profile" /> }} />
 

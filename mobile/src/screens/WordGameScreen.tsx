@@ -109,11 +109,6 @@ export default function WordGameScreen() {
     setCurrent(null); // triggers the effect above to pick a new word
   }
 
-  function playAudio() {
-    if (!current?.audio_url) return;
-    playRemoteAudio(`${AUDIO_BASE_URL}${current.audio_url}`);
-  }
-
   if (loading) {
     return (
       <Screen scroll={false}>
@@ -145,11 +140,6 @@ export default function WordGameScreen() {
         <Text style={styles.promptLabel}>Spell the word for</Text>
         <View style={styles.promptRow}>
           <Text style={styles.promptWord}>{current.translation_en}</Text>
-          {current.audio_url && (
-            <TouchableOpacity onPress={playAudio} style={styles.audioBtn}>
-              <Ionicons name="volume-high" size={16} color={colors.gold} />
-            </TouchableOpacity>
-          )}
         </View>
         {current.phonetic && <Text style={styles.promptPhonetic}>{current.phonetic}</Text>}
       </View>

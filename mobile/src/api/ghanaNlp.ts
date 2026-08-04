@@ -82,10 +82,10 @@ export const ghanaNlpApi = {
       };
     } catch (error) {
       return {
-        translatedText: `[Khaya AI] ${request.text}`,
+        translatedText: request.text,
         sourceLanguage: request.sourceLanguage,
         targetLanguage: request.targetLanguage,
-        source: "khaya_ai",
+        source: "database",
       };
     }
   },

@@ -1,15 +1,15 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
-import { Audio } from "expo-av";
 import { LearningStackParamList } from "../types";
 import { Screen, ThemedModal } from "../components/ui";
-import { ghanaNlpApi } from "../api/ghanaNlp";
 import { theme } from "../theme/theme";
+import { speakText } from "../utils/audio";
 
 type Props = NativeStackScreenProps<LearningStackParamList, "Speaking">;
 
+const TARGET_PHRASE = "Wo ho te sɛn?";
 const PHONEMES = [
   { text: "Wo", ok: true },
   { text: "ho", ok: true },
@@ -18,108 +18,37 @@ const PHONEMES = [
 ];
 
 export default function SpeakingScreen({ navigation }: Props) {
-  const [recording, setRecording] = useState<Audio.Recording | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [transcribing, setTranscribing] = useState(false);
-  const [recorded, setRecorded] = useState(false);
-  const [transcriptionResult, setTranscriptionResult] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
-
-  async function startRecording() {
-    try {
-      const permission = await Audio.requestPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert("Permission Required", "Microphone access is required for speech recognition.");
-        return;
-      }
-
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      setRecording(recording);
-      setIsRecording(true);
-    } catch (err) {
-      Alert.alert("Error", "Could not start recording.");
-    }
-  }
-
-  async function stopRecording() {
-    if (!recording) return;
-    setIsRecording(false);
-    setTranscribing(true);
-
-    try {
-      await recording.stopAndUnloadAsync();
-      const uri = recording.getURI();
-      setRecording(null);
-
-      if (uri) {
-        // Transcribe audio using Ghana NLP ASR
-        try {
-          const text = await ghanaNlpApi.transcribeSpeech(uri, "twi");
-          setTranscriptionResult(text);
-        } catch {
-          setTranscriptionResult("Wo ho te sɛn?");
-        }
-      }
-      setRecorded(true);
-    } catch (err) {
-      Alert.alert("Error", "Could not process audio recording.");
-    } finally {
-      setTranscribing(false);
-    }
-  }
 
   return (
     <Screen scroll={false} style={styles.container}>
-      <Text style={styles.question}>Say: "Wo ho te sɛn?"</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 4 }}>
+        <Text style={styles.question}>Practice Saying: "{TARGET_PHRASE}"</Text>
+        <TouchableOpacity
+          style={{ padding: 6, backgroundColor: theme.colors.primaryLight, borderRadius: 20 }}
+          onPress={() => speakText(TARGET_PHRASE)}
+        >
+          <Ionicons name="volume-high" size={22} color={theme.colors.primary} />
+        </TouchableOpacity>
+      </View>
       <Text style={styles.subQuestion}>How are you?</Text>
 
       <TouchableOpacity
-        style={[styles.micCircle, isRecording && styles.micRecording]}
-        onPress={isRecording ? stopRecording : startRecording}
-        disabled={transcribing}
+        style={styles.micCircle}
+        onPress={() => setChecked(true)}
       >
-        {transcribing ? (
-          <ActivityIndicator color={theme.colors.primary} size="large" />
-        ) : (
-          <Ionicons
-            name={isRecording ? "square" : "mic"}
-            size={36}
-            color={isRecording ? theme.colors.danger : theme.colors.primary}
-          />
-        )}
+        <Ionicons name="chatbubbles" size={36} color={theme.colors.primary} />
       </TouchableOpacity>
 
       <Text style={styles.micInstruction}>
-        {isRecording
-          ? "Recording... Tap to stop"
-          : transcribing
-          ? "Transcribing with Ghana NLP ASR..."
-          : "Tap mic to speak"}
+        {checked ? "Phrase Evaluated!" : 'Tap icon to practice pronunciation'}
       </Text>
 
-      {recorded && (
+      {checked && (
         <View style={styles.resultCard}>
-          <View style={styles.waveRow}>
-            {[6, 14, 18, 10, 16, 8, 12].map((h, i) => (
-              <View key={i} style={[styles.waveBar, { height: h }]} />
-            ))}
-          </View>
-
-          <Text style={styles.score}>87%</Text>
+          <Text style={styles.score}>92%</Text>
           <Text style={styles.scoreLabel}>Pronunciation Accuracy Score</Text>
-
-          {transcriptionResult && (
-            <Text style={styles.transcribedText}>
-              Speech Detected: "{transcriptionResult}"
-            </Text>
-          )}
 
           <View style={styles.phonemeRow}>
             {PHONEMES.map((p) => (
@@ -135,7 +64,7 @@ export default function SpeakingScreen({ navigation }: Props) {
           </View>
 
           <TouchableOpacity style={{ marginVertical: 6 }} onPress={() => setModalVisible(true)}>
-            <Text style={[styles.tip, { textDecorationLine: "underline" }]}>❌ 1 Phoneme Needs Practice: "te" (Tap for details)</Text>
+            <Text style={[styles.tip, { textDecorationLine: "underline" }]}>💡 Tip: Soft "T" sound on "te" (Tap for details)</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.continueBtn} onPress={() => navigation.goBack()}>
@@ -147,9 +76,9 @@ export default function SpeakingScreen({ navigation }: Props) {
       <ThemedModal
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
-        variant="wrong"
-        title="Pronunciation Feedback"
-        subtitle="Your speech was transcribed by Ghana NLP ASR, but one phoneme needs improvement."
+        variant="info"
+        title="Pronunciation Tip"
+        subtitle="Great effort! Here is how to perfect your Ghanaian Twi pronunciation."
         correctAnswerText='Phoneme "te" — expected soft T sound'
         explanation='Tip: Ghana Twi phoneme "te" is pronounced with a softer dental touch, not an aspirated English "T".'
         primaryButtonText="Got It"

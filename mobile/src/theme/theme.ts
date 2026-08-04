@@ -149,10 +149,10 @@ export const typography = {
     heading: 30,
   },
   fontWeight: {
-    regular: "400" as const,
-    medium: "500" as const,
-    semibold: "600" as const,
-    bold: "700" as const,
+    regular: "500" as const,
+    medium: "600" as const,
+    semibold: "700" as const,
+    bold: "800" as const,
   },
 };
 
@@ -198,8 +198,16 @@ export const modalTheme = {
   },
 };
 
+let activeThemeMode: ThemeMode = "dark";
+
+export function setActiveThemeMode(mode: ThemeMode) {
+  activeThemeMode = mode;
+}
+
 export const theme = {
-  colors: darkPalette,
+  get colors(): Palette {
+    return palettes[activeThemeMode];
+  },
   typography,
   spacing,
   borderRadius,

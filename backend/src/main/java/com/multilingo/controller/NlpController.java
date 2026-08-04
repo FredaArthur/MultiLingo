@@ -59,4 +59,14 @@ public class NlpController {
         headers.setContentType(MediaType.parseMediaType("audio/mpeg"));
         return ResponseEntity.ok().headers(headers).body(audio);
     }
+
+    @GetMapping("/tts")
+    public ResponseEntity<byte[]> synthesizeGet(@RequestParam("text") String text,
+                                                @RequestParam(value = "language", defaultValue = "twi") String language,
+                                                @RequestParam(value = "speaker", required = false) String speaker) {
+        byte[] audio = ghanaNlpService.synthesize(text, language, speaker);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("audio/mpeg"));
+        return ResponseEntity.ok().headers(headers).body(audio);
+    }
 }

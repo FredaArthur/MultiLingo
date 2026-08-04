@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../theme/theme";
 
-export type OrbDestination = "Dashboard" | "SkillTree" | "Translate" | "Leaderboard" | "Profile";
+export type OrbDestination = "Dashboard" | "SkillTree" | "Leaderboard" | "Profile";
 
 interface OrbNavProps {
   active: OrbDestination;
@@ -15,9 +15,8 @@ interface OrbNavProps {
 
 const ITEMS: { key: OrbDestination; icon: keyof typeof Ionicons.glyphMap; label: string; angle: number }[] = [
   { key: "Profile", icon: "person", label: "Profile", angle: -160 },
-  { key: "Leaderboard", icon: "trophy", label: "Ranks", angle: -122 },
-  { key: "Dashboard", icon: "home", label: "Home", angle: -90 },
-  { key: "Translate", icon: "swap-horizontal", label: "Translate", angle: -58 },
+  { key: "Leaderboard", icon: "trophy", label: "Ranks", angle: -113 },
+  { key: "Dashboard", icon: "home", label: "Home", angle: -67 },
   { key: "SkillTree", icon: "language", label: "Learn", angle: -20 },
 ];
 

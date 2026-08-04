@@ -25,7 +25,7 @@ export function Screen({
   const { colors } = useTheme();
   const Container = scroll ? ScrollView : View;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.navy }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Container
         style={[{ flex: 1 }, style]}
         contentContainerStyle={scroll ? { padding: spacing.xl, paddingBottom: spacing.xxl * 3, flexGrow: 1 } : undefined}

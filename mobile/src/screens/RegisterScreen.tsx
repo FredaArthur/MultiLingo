@@ -59,18 +59,31 @@ export default function RegisterScreen({ navigation }: Props) {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      await register(sanitizedName, sanitizedEmail, password);
-      navigation.replace("LanguagePicker");
-    } catch (err: any) {
-      const apiError =
-        err?.response?.data?.error ||
-        "Registration failed. An account with this email may already exist.";
-      setErrorMessage(apiError);
-    } finally {
-      setSubmitting(false);
-    }
+    // Prompt user to verify email accuracy
+    Alert.alert(
+      "Confirm Email Address",
+      `Is "${sanitizedEmail}" correct? You will need access to this email address to reset your password or recover your account.`,
+      [
+        { text: "Edit Email", style: "cancel" },
+        {
+          text: "Yes, Confirm",
+          onPress: async () => {
+            setSubmitting(true);
+            try {
+              await register(sanitizedName, sanitizedEmail, password);
+              navigation.replace("LanguagePicker");
+            } catch (err: any) {
+              const apiError =
+                err?.response?.data?.error ||
+                "Registration failed. An account with this email may already exist.";
+              setErrorMessage(apiError);
+            } finally {
+              setSubmitting(false);
+            }
+          },
+        },
+      ]
+    );
   }
 
   return (

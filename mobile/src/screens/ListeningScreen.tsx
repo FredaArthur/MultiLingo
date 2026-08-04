@@ -2,10 +2,11 @@ import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
-import * as Speech from "expo-speech";
 import { LearningStackParamList } from "../types";
 import { Screen } from "../components/ui";
 import { theme } from "../theme/theme";
+
+import { speakText } from "../utils/audio";
 
 type Props = NativeStackScreenProps<LearningStackParamList, "Listening">;
 
@@ -15,18 +16,17 @@ const CORRECT = "Wo ho te sɛn?";
 export default function ListeningScreen({ navigation }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
 
-  const speak = () => {
-    Speech.speak("Wo ho te sɛn?", { language: "en" });
-  };
-
   return (
     <Screen scroll={false} style={styles.container}>
-      <Text style={styles.question}>Tap the phrase you hear</Text>
+      <Text style={styles.question}>Select the phrase for "How are you?"</Text>
 
-      <TouchableOpacity style={styles.bigAudioBtn} onPress={speak}>
-        <Ionicons name="headset" size={32} color={theme.colors.primary} />
+      <TouchableOpacity
+        style={styles.bigAudioBtn}
+        onPress={() => speakText(CORRECT)}
+      >
+        <Ionicons name="volume-high" size={40} color={theme.colors.primary} />
       </TouchableOpacity>
-      <Text style={styles.caption}>Ghanaian Speaker · Audio Pronunciation</Text>
+      <Text style={styles.caption}>Tap icon to listen to spoken phrase</Text>
 
       <View style={styles.choiceGrid}>
         {OPTIONS.map((opt) => {

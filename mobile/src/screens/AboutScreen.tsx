@@ -9,17 +9,13 @@ export default function AboutScreen() {
     <Screen>
       <View style={styles.logoWrap}>
         <Logo size="lg" variant="default" showSubtitle={true} />
-        <Text style={styles.version}>Version 1.0.0 · Ghana NLP Enabled</Text>
+        <Text style={styles.version}>Version 1.0.0</Text>
       </View>
 
       <View style={styles.card}>
         <Text style={styles.body}>
           MultiLingo is an interactive language learning platform designed to make Ghanaian languages
           — Twi, Ga, Ewe, Dagbani, Hausa, and Fante — accessible, cultural, and fun.
-        </Text>
-        <Text style={styles.body}>
-          Empowered with Ghana NLP API support for automated speech recognition, dynamic text-to-speech,
-          and translation services.
         </Text>
 
         <Text style={styles.sectionLabel}>Mission</Text>

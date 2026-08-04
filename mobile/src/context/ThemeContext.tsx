@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { palettes, Palette, ThemeMode } from "../theme/theme";
+import { palettes, Palette, ThemeMode, setActiveThemeMode } from "../theme/theme";
 
 interface ThemeContextValue {
   mode: ThemeMode;
@@ -16,12 +16,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem("themeMode").then((saved) => {
-      if (saved === "light" || saved === "dark") setMode(saved);
+      if (saved === "light" || saved === "dark") {
+        setMode(saved);
+        setActiveThemeMode(saved);
+      }
     });
   }, []);
 
   function setTheme(next: ThemeMode) {
     setMode(next);
+    setActiveThemeMode(next);
     AsyncStorage.setItem("themeMode", next);
   }
 

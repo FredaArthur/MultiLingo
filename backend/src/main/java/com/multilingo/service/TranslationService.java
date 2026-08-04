@@ -92,7 +92,7 @@ public class TranslationService {
                         newVocab.setLanguageId(language.getId());
                         newVocab.setWord(enToLocal ? translatedText : needle);
                         newVocab.setTranslationEn(enToLocal ? needle : translatedText);
-                        newVocab.setCategory("Khaya AI Auto-Translated");
+                        newVocab.setCategory("Auto-Translated");
                         vocabularyRepository.save(newVocab);
                     } catch (Exception ignored) {
                         // Non-critical caching error

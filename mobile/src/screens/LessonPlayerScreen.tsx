@@ -8,7 +8,7 @@ import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
 import { apiClient, AUDIO_BASE_URL } from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import { playRemoteAudio } from "../utils/audio";
+import { playRemoteAudio, speakText } from "../utils/audio";
 
 type Props = NativeStackScreenProps<LearningStackParamList, "LessonPlayer">;
 type Phase = "teach" | "quiz";
@@ -192,16 +192,14 @@ useEffect(() => {
         </View>
 
         <View style={styles.flashcard}>
+          <TouchableOpacity
+            style={{ alignSelf: "flex-end", padding: 8, backgroundColor: colors.surface, borderRadius: 20, marginBottom: 8 }}
+            onPress={() => speakText(item.word)}
+          >
+            <Ionicons name="volume-high" size={24} color={colors.primary} />
+          </TouchableOpacity>
           <Text style={styles.flashWord}>{item.word}</Text>
           {item.phonetic && <Text style={styles.flashPhonetic}>{item.phonetic}</Text>}
-          {item.audio_url && (
-            <TouchableOpacity
-              style={styles.audioSmallBtn}
-              onPress={() => playRemoteAudio(`${AUDIO_BASE_URL}${item.audio_url}`)}
-            >
-              <Ionicons name="volume-high" size={16} color={colors.gold} />
-            </TouchableOpacity>
-          )}
           <View style={styles.flashDivider} />
           <Text style={styles.flashTranslation}>{item.translation_en}</Text>
           {item.example_sentence && <Text style={styles.flashExample}>{item.example_sentence}</Text>}

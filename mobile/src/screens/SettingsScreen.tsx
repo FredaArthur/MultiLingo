@@ -1,7 +1,14 @@
-import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Notifications from "expo-notifications";
+import {
+  scheduleDailyPracticeReminder,
+  sendInstantLocalNotification,
+  getNotificationSettings,
+  updateNotificationSettings,
+} from "../utils/notifications";
 import { Palette } from "../theme/theme";
 import { useTheme } from "../context/ThemeContext";
 import { Screen } from "../components/ui";
@@ -32,9 +39,72 @@ function ToggleRow({
   );
 }
 
-function LocalToggleRow({ label, defaultOn = false, styles }: { label: string; defaultOn?: boolean; styles: ReturnType<typeof makeStyles> }) {
-  const [on, setOn] = useState(defaultOn);
-  return <ToggleRow label={label} on={on} onToggle={() => setOn(!on)} styles={styles} />;
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
+
+function NotificationsToggleRow({ styles }: { styles: ReturnType<typeof makeStyles> }) {
+  const [dailyReminders, setDailyReminders] = useState(true);
+  const [streakAlerts, setStreakAlerts] = useState(true);
+
+  useEffect(() => {
+    getNotificationSettings().then((s) => {
+      setDailyReminders(s.dailyReminders);
+      setStreakAlerts(s.streakAlerts);
+    });
+  }, []);
+
+  async function handleDailyToggle() {
+    const next = !dailyReminders;
+    setDailyReminders(next);
+    if (next) {
+      const ok = await scheduleDailyPracticeReminder(20, 0);
+      if (ok) {
+        Alert.alert("Daily Reminder Set ⏰", "You will receive a daily reminder at 8:00 PM to keep your streak alive!");
+      } else {
+        setDailyReminders(false);
+        Alert.alert("Permission Required", "Please allow notifications in your device settings.");
+      }
+    } else {
+      await updateNotificationSettings({ dailyReminders: false });
+      await Notifications.cancelAllScheduledNotificationsAsync();
+    }
+  }
+
+  async function handleTestNotification() {
+    await sendInstantLocalNotification(
+      "Streak Protection Active! 🔥",
+      "Great job setting up notifications! Practice 5 minutes today to keep your Ghanaian streak going.",
+      "streak"
+    );
+    Alert.alert("Test Notification Sent 🔔", "A test notification has been sent and added to your Notification Center!");
+  }
+
+  return (
+    <>
+      <ToggleRow label="Daily practice reminders (8 PM)" on={dailyReminders} onToggle={handleDailyToggle} styles={styles} />
+      <ToggleRow
+        label="Streak protection alerts"
+        on={streakAlerts}
+        onToggle={() => {
+          const next = !streakAlerts;
+          setStreakAlerts(next);
+          updateNotificationSettings({ streakAlerts: next });
+        }}
+        styles={styles}
+      />
+      <TouchableOpacity style={[styles.row, { justifyContent: "center" }]} onPress={handleTestNotification}>
+        <Ionicons name="notifications" size={18} color="#D4A843" style={{ marginRight: 8 }} />
+        <Text style={[styles.label, { color: "#D4A843", fontWeight: "700" }]}>Send Test Push Notification</Text>
+      </TouchableOpacity>
+    </>
+  );
 }
 
 export default function SettingsScreen() {
@@ -101,8 +171,7 @@ export default function SettingsScreen() {
       </View>
 
       <ToggleRow label="Light mode" on={mode === "light"} onToggle={toggleTheme} styles={styles} />
-      <LocalToggleRow label="Push notifications" defaultOn styles={styles} />
-      <LocalToggleRow label="Kids mode lock" styles={styles} />
+      <NotificationsToggleRow styles={styles} />
 
       <TouchableOpacity style={styles.row} onPress={() => navigation.navigate("Account")}>
         <Text style={styles.label}>Account</Text>
