@@ -39,16 +39,6 @@ function ToggleRow({
   );
 }
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
-
 function NotificationsToggleRow({ styles }: { styles: ReturnType<typeof makeStyles> }) {
   const [dailyReminders, setDailyReminders] = useState(true);
   const [streakAlerts, setStreakAlerts] = useState(true);

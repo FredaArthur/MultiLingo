@@ -44,7 +44,7 @@ export default function LoginScreen({ navigation }: Props) {
 
   async function handleLogin() {
     setErrorMessage(null);
-    const sanitizedEmail = sanitizeInput(email);
+    const sanitizedEmail = sanitizeInput(email).toLowerCase();
 
     // Form Validation
     const emailVal = validateEmail(sanitizedEmail);
@@ -53,9 +53,8 @@ export default function LoginScreen({ navigation }: Props) {
       return;
     }
 
-    const passVal = validatePassword(password);
-    if (!passVal.isValid) {
-      setErrorMessage(passVal.error || "Invalid password.");
+    if (!password) {
+      setErrorMessage("Password is required.");
       return;
     }
 

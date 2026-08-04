@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "./src/context/AuthContext";
 import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
 import AppNavigator from "./src/navigation/AppNavigator";
+import { setupNotificationListeners } from "./src/utils/notifications";
 
 function StatusBarForTheme() {
   const { mode } = useTheme();
@@ -11,6 +12,11 @@ function StatusBarForTheme() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const unsubscribe = setupNotificationListeners();
+    return () => unsubscribe();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>

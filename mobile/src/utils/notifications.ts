@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
+import Constants from "expo-constants";
 
 export interface AppNotification {
   id: string;
@@ -22,7 +23,7 @@ export interface NotificationSettings {
 const NOTIFICATIONS_STORAGE_KEY = "multilingo_app_notifications";
 const SETTINGS_STORAGE_KEY = "multilingo_notification_preferences";
 
-// Configure foreground notification behavior
+// Centralized foreground notification behavior configuration
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -34,22 +35,12 @@ Notifications.setNotificationHandler({
 });
 
 /**
- * Request notification permissions from device OS
+ * Register device for Expo Remote Push Notifications & return Push Token
  */
-export async function requestNotificationPermissions(): Promise<boolean> {
+export async function registerForPushNotificationsAsync(): Promise<string | null> {
+  let token: string | null = null;
+
   try {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-
-    if (existingStatus !== "granted") {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-
-    if (finalStatus !== "granted") {
-      return false;
-    }
-
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {
         name: "MultiLingo Learning Reminders",
@@ -59,7 +50,69 @@ export async function requestNotificationPermissions(): Promise<boolean> {
       });
     }
 
-    return true;
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+
+    if (existingStatus !== "granted") {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+
+    if (finalStatus !== "granted") {
+      return null;
+    }
+
+    // Safely retrieve Expo Push Token for remote notifications
+    try {
+      const projectId =
+        Constants?.expoConfig?.extra?.eas?.projectId || Constants?.easConfig?.projectId;
+      const pushTokenData = await Notifications.getExpoPushTokenAsync(
+        projectId ? { projectId } : undefined
+      );
+      token = pushTokenData.data;
+      console.log("📲 Expo Remote Push Token registered:", token);
+    } catch (e) {
+      console.warn(
+        "Could not retrieve Expo Remote Push Token (running on simulator or missing EAS projectId):",
+        e
+      );
+    }
+  } catch (error) {
+    console.warn("Error registering for push notifications:", error);
+  }
+
+  return token;
+}
+
+/**
+ * Setup foreground notification listener to auto-add received notifications to in-app history
+ */
+export function setupNotificationListeners(): () => void {
+  const subscription = Notifications.addNotificationReceivedListener(async (notification) => {
+    const { title, body, data } = notification.request.content;
+    if (title && body) {
+      await addInAppNotification({
+        id: notification.request.identifier || Date.now().toString(),
+        title,
+        body,
+        type: (data?.type as AppNotification["type"]) || "system",
+        timestamp: new Date().toISOString(),
+        read: false,
+      });
+    }
+  });
+
+  return () => subscription.remove();
+}
+
+/**
+ * Request notification permissions from device OS
+ */
+export async function requestNotificationPermissions(): Promise<boolean> {
+  try {
+    const token = await registerForPushNotificationsAsync();
+    const { status } = await Notifications.getPermissionsAsync();
+    return status === "granted" || token !== null;
   } catch (error) {
     console.warn("Error requesting notification permissions:", error);
     return false;
