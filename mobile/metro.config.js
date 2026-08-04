@@ -2,11 +2,14 @@ const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
 
-// Block Metro from crawling backend Java files, Maven folders, build targets, and logs
+// Block Metro from crawling backend Java files, Maven folders, build targets, git, logs, and temp artifacts
 config.resolver.blockList = [
   /.*[\/\\]backend[\/\\].*/,
   /.*[\/\\]target[\/\\].*/,
   /.*[\/\\]apache-maven-.*[\/\\].*/,
+  /.*[\/\\]\.git[\/\\].*/,
+  /.*[\/\\]\.gemini[\/\\].*/,
+  /.*[\/\\]brain[\/\\].*/,
   /.*\.log$/,
 ];
 
