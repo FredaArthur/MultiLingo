@@ -1,7 +1,13 @@
 package com.multilingo.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
 public class ForgotPasswordRequest {
+    @NotBlank(message = "Email address is required")
+    @Email(message = "Please enter a valid email address")
     private String email;
+
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) { this.email = email != null ? email.trim() : null; }
 }

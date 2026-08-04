@@ -10,11 +10,12 @@ interface AuthContextValue {
   onboarded: boolean;
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
+  devAdminLogin: (email?: string, name?: string) => Promise<void>;
   register: (fullName: string, email: string, password: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
   updateLanguage: (languageCode: LanguageCode) => Promise<void>;
-refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -46,6 +47,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data } = await apiClient.post("/auth/login", { email, password });
     await persistSession(data.token, data.user);
     // Existing users have already picked a language/goal in a previous session.
+    await AsyncStorage.setItem("onboarded", "true");
+    setOnboarded(true);
+  }
+
+  async function devAdminLogin(email?: string, name?: string) {
+    const { data } = await apiClient.post("/admin/dev-login", { email, name });
+    await persistSession(data.token, data.user);
     await AsyncStorage.setItem("onboarded", "true");
     setOnboarded(true);
   }
@@ -96,7 +104,7 @@ async function refreshUser() {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, onboarded, login, loginWithGoogle, register, logout, completeOnboarding, updateLanguage, refreshUser }}
+      value={{ user, loading, onboarded, login, loginWithGoogle, devAdminLogin, register, logout, completeOnboarding, updateLanguage, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

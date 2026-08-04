@@ -7,4 +7,5 @@ import java.util.UUID;
 
 public interface RegistrationVerificationCodeRepository extends JpaRepository<RegistrationVerificationCode, UUID> {
     Optional<RegistrationVerificationCode> findFirstByEmailAndCodeAndUsedFalseOrderByCreatedAtDesc(String email, String code);
+    Optional<RegistrationVerificationCode> findFirstByEmailIgnoreCaseAndCodeAndUsedFalseOrderByCreatedAtDesc(String email, String code);
 }

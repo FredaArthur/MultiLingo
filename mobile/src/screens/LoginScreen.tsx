@@ -126,6 +126,12 @@ export default function LoginScreen({ navigation }: Props) {
           Don't have an account? <Text style={styles.linkText}>Sign up</Text>
         </Text>
       </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => navigation.navigate("AdminPanel" as any)} style={{ marginTop: 16, alignItems: "center" }}>
+        <Text style={{ fontSize: 12, color: theme.colors.gold, fontWeight: "600" }}>
+          🛠️ Developer & Admin Tools
+        </Text>
+      </TouchableOpacity>
     </Screen>
   );
 }

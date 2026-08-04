@@ -13,12 +13,8 @@ export const validateFullName = (name: string): ValidationResult => {
   if (!trimmed) {
     return { isValid: false, error: "Full name is required." };
   }
-  const nameParts = trimmed.split(/\s+/);
-  if (nameParts.length < 2) {
-    return { isValid: false, error: "Please enter both your first and last name." };
-  }
-  if (!/^[a-zA-Z\s'-]+$/.test(trimmed)) {
-    return { isValid: false, error: "Full name contains invalid characters." };
+  if (trimmed.length < 2) {
+    return { isValid: false, error: "Full name must be at least 2 characters long." };
   }
   return { isValid: true };
 };
@@ -29,16 +25,10 @@ export const validateEmail = (email: string): ValidationResult => {
     return { isValid: false, error: "Email address is required." };
   }
 
-  // Standard robust email regex pattern
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  // Standard flexible RFC-compliant email regex pattern
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(trimmed)) {
     return { isValid: false, error: "Please enter a valid email address (e.g. user@domain.com)." };
-  }
-
-  // Common typo check
-  const domain = trimmed.split("@")[1];
-  if (domain && (domain.includes("gmal.com") || domain.includes("yaho.com"))) {
-    return { isValid: false, error: "Please check your email domain spelling." };
   }
 
   return { isValid: true };
