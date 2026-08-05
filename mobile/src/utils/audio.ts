@@ -37,40 +37,29 @@ export async function playRemoteAudio(url: string): Promise<void> {
   }
 }
 
+const SPEECH_LOCALES: Record<string, string> = {
+  twi: "ak",
+  ga: "en",       // no Ga voice on phones — falls back to a readable pass
+  ewe: "ee",
+  dagbani: "en",  // no Dagbani voice available on device TTS engines
+  hausa: "ha",
+};
+
 /**
- * Speaks text using Text-to-Speech (tries backend TTS service, falls back to Expo Speech).
+ * Speaks text using the device's built-in text-to-speech.
  */
 export async function speakText(text: string, languageCode: string = "twi"): Promise<void> {
   if (!text) return;
   try {
-    // Stop any ongoing speech first
-    try {
-      Speech.stop();
-    } catch {
-      // ignore
-    }
-
-    const ttsUrl = `${API_BASE_URL}/nlp/tts?text=${encodeURIComponent(text)}&language=${encodeURIComponent(languageCode)}`;
-    
-    // Attempt playback of backend synthesized TTS audio
-    let backendAudioPlayed = false;
-    try {
-      await playRemoteAudio(ttsUrl);
-      backendAudioPlayed = true;
-    } catch {
-      backendAudioPlayed = false;
-    }
-
-    // If backend synthesis couldn't be played, fallback to device TTS
-    if (!backendAudioPlayed) {
-      Speech.speak(text, {
-        language: languageCode === "twi" ? "ak" : languageCode,
-        pitch: 1.0,
-        rate: 0.9,
-      });
-    }
-  } catch (err) {
-    console.warn("TTS playback error:", err);
+    Speech.stop();
+  } catch {
+    // ignore
   }
-}
 
+  const locale = SPEECH_LOCALES[languageCode] || "en";
+  Speech.speak(text, {
+    language: locale,
+    pitch: 1.0,
+    rate: 0.9,
+  });
+}
