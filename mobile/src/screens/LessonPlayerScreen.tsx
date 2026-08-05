@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { LearningStackParamList, QuizQuestion, VocabularyItem } from "../types";
@@ -9,12 +9,42 @@ import { Screen } from "../components/ui";
 import { apiClient, AUDIO_BASE_URL } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { playRemoteAudio, speakText } from "../utils/audio";
+import Svg, { Circle } from "react-native-svg";
 
 type Props = NativeStackScreenProps<LearningStackParamList, "LessonPlayer">;
 type Phase = "teach" | "quiz";
 
 const XP_PER_VOCAB_WORD = 5;
 const XP_PER_CORRECT_ANSWER = 10;
+
+
+
+function ScoreRing({ percent, colors }: { percent: number; colors: Palette }) {
+  const size = 140;
+  const strokeWidth = 10;
+  const r = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference - (percent / 100) * circumference;
+  return (
+    <Svg width={size} height={size}>
+      <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.overlayWhite08} strokeWidth={strokeWidth} fill="none" />
+      <Circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        stroke={colors.gold}
+        strokeWidth={strokeWidth}
+        fill="none"
+        strokeDasharray={`${circumference} ${circumference}`}
+        strokeDashoffset={offset}
+        strokeLinecap="round"
+        rotation="-90"
+        origin={`${size / 2}, ${size / 2}`}
+      />
+    </Svg>
+  );
+}
+
 
 export default function LessonPlayerScreen({ route, navigation }: Props) {
   const { colors } = useTheme();
@@ -36,6 +66,8 @@ export default function LessonPlayerScreen({ route, navigation }: Props) {
   // { questionId: selectedOption } for every question answered so far —
   // sent to the backend at the end for real server-side scoring.
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [completeVisible, setCompleteVisible] = useState(false);
+  const [completeStats, setCompleteStats] = useState<{ xp: number; score: number; total: number } | null>(null);
 
 const autoFinishedRef = useRef(false);
 
@@ -146,11 +178,57 @@ useEffect(() => {
     }
 
     setFinishing(false);
+    setCompleteStats({ xp: xpEarned, score: quizScore, total: quizTotal });
+    setCompleteVisible(true);
+  }
 
-    const scoreLine = quizTotal > 0 ? `You scored ${quizScore}/${quizTotal} and earned ${xpEarned} XP.` : `You earned ${xpEarned} XP.`;
-    Alert.alert("Lesson complete!", `${scoreLine}`, [
-      { text: "Back to skills", onPress: () => navigation.navigate("SkillTree" as never) },
-    ]);
+  function closeComplete() {
+    setCompleteVisible(false);
+    navigation.navigate("SkillTree" as never);
+  }
+
+  function renderCompleteModal() {
+    const pct = completeStats && completeStats.total > 0 ? (completeStats.score / completeStats.total) * 100 : 100;
+    const title = pct >= 80 ? "Excellent!" : pct >= 50 ? "Nice work!" : "Lesson complete!";
+    return (
+      <Modal visible={completeVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalIconWrap}>
+              <Ionicons name="trophy" size={36} color={colors.navy} />
+            </View>
+            <Text style={styles.modalTitle}>{title}</Text>
+
+            <View style={{ alignItems: "center", justifyContent: "center", marginVertical: 20 }}>
+              <ScoreRing percent={pct} colors={colors} />
+              <View style={{ position: "absolute" }}>
+                <Text style={styles.ringScoreText}>
+                  {completeStats && completeStats.total > 0 ? `${completeStats.score}/${completeStats.total}` : "✓"}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.statsRow}>
+              <View style={styles.statBox}>
+                <Text style={styles.statValue}>{completeStats?.xp ?? 0}</Text>
+                <Text style={styles.statLabel}>XP EARNED</Text>
+              </View>
+              <View style={styles.statBoxDivider} />
+              <View style={styles.statBox}>
+                <Text style={styles.statValue}>{Math.round(pct)}%</Text>
+                <Text style={styles.statLabel}>ACCURACY</Text>
+              </View>
+            </View>
+
+            <Text style={styles.modalTip}>Keep practicing daily to remember more words!</Text>
+
+            <TouchableOpacity style={styles.modalButton} onPress={closeComplete}>
+              <Text style={styles.modalButtonText}>Continue</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    );
   }
 
   function nextVocabCard() {
@@ -184,7 +262,8 @@ useEffect(() => {
   if (phase === "teach") {
     const item = vocabulary[vocabIndex];
     return (
-      <Screen scroll={false} style={{ padding: 20, justifyContent: "center" }}>
+      <>
+        <Screen scroll={false} style={{ padding: 20, justifyContent: "center" }}>
         <View style={styles.dots}>
           {vocabulary.map((_, i) => (
             <View key={i} style={[styles.dot, i < vocabIndex && styles.dotDone, i === vocabIndex && styles.dotActive]} />
@@ -211,10 +290,12 @@ useEffect(() => {
             {vocabIndex < vocabulary.length - 1 ? "Next word" : questions.length > 0 ? "Start quiz" : "Finish lesson"}
           </Text>
         </TouchableOpacity>
+      
       </Screen>
+        {renderCompleteModal()}
+      </>
     );
   }
-
   // Defensive guard — should be unreachable now that state resets properly
   // per lesson, but this guarantees we never crash trying to read an
   // undefined question if some other edge case slips through.
@@ -235,7 +316,8 @@ useEffect(() => {
   // ---------- Quiz phase ----------
   const question = questions[quizIndex];
   return (
-    <Screen scroll={false} style={{ padding: 20, justifyContent: "center" }}>
+      <>
+        <Screen scroll={false} style={{ padding: 20, justifyContent: "center" }}>
       <View style={styles.dots}>
         {questions.map((_, i) => (
           <View key={i} style={[styles.dot, i < quizIndex && styles.dotDone, i === quizIndex && styles.dotActive]} />
@@ -325,9 +407,10 @@ useEffect(() => {
         </TouchableOpacity>
       )}
     </Screen>
-  );
-}
-
+        {renderCompleteModal()}
+      </>
+    );
+  }
 function makeStyles(colors: Palette) {
   return StyleSheet.create({
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -415,5 +498,19 @@ function makeStyles(colors: Palette) {
       alignItems: "center",
     },
     continueText: { fontSize: 14, fontWeight: "700", color: colors.navy },
+
+    modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center", padding: 24 },
+    modalCard: { width: "100%", backgroundColor: colors.navy, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderStrong, padding: 24, alignItems: "center" },
+    modalIconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center", marginBottom: 12 },
+    modalTitle: { fontSize: 22, fontWeight: "800", color: colors.pearl },
+    ringScoreText: { fontSize: 24, fontWeight: "800", color: colors.gold },
+    statsRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 20, marginBottom: 16 },
+    statBox: { alignItems: "center" },
+    statBoxDivider: { width: 1, height: 32, backgroundColor: colors.borderStrong },
+    statValue: { fontSize: 20, fontWeight: "700", color: colors.pearl },
+    statLabel: { fontSize: 10, color: colors.slate, fontWeight: "600", marginTop: 2, letterSpacing: 0.5 },
+    modalTip: { fontSize: 12, color: colors.slate, textAlign: "center", marginBottom: 20, paddingHorizontal: 8 },
+    modalButton: { backgroundColor: colors.gold, borderRadius: radius.md, paddingVertical: 14, width: "100%", alignItems: "center" },
+    modalButtonText: { fontSize: 14, fontWeight: "700", color: colors.navy },
   });
 }
