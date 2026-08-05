@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, Alert, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, Alert, TouchableOpacity, Platform } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AuthStackParamList } from "../types";
 import { Logo } from "../components/Logo";
@@ -32,26 +32,64 @@ export default function RegisterScreen({ navigation }: Props) {
     const sanitizedName = sanitizeInput(fullName);
     const sanitizedEmail = sanitizeInput(email);
 
-    // Validate Full Name
     const nameVal = validateFullName(sanitizedName);
     if (!nameVal.isValid) {
       setErrorMessage(nameVal.error || "Invalid full name.");
       return;
     }
 
-    // Validate Email
     const emailVal = validateEmail(sanitizedEmail);
     if (!emailVal.isValid) {
       setErrorMessage(emailVal.error || "Invalid email.");
       return;
     }
 
-    // Validate Password Strength
     const passVal = validatePassword(password);
     if (!passVal.isValid) {
       setErrorMessage(passVal.error || "Weak password.");
       return;
     }
+
+    const matchVal = validatePasswordMatch(password, confirmPassword);
+    if (!matchVal.isValid) {
+      setErrorMessage(matchVal.error || "Passwords do not match.");
+      return;
+    }
+
+    async function sendCodeAndContinue() {
+      setSubmitting(true);
+      try {
+        await apiClient.post("/auth/send-register-code", { email: sanitizedEmail });
+        navigation.navigate("VerifyRegistration", {
+          fullName: sanitizedName,
+          email: sanitizedEmail,
+          password,
+        });
+      } catch (err: any) {
+        const apiError =
+          err?.response?.data?.error ||
+          "Could not send verification code. An account with this email may already exist.";
+        setErrorMessage(apiError);
+      } finally {
+        setSubmitting(false);
+      }
+    }
+
+    if (Platform.OS === "web") {
+      // React Native Web doesn't support multi-button Alert.alert dialogs —
+      // skip the native confirmation popup and go straight to sending the code.
+      await sendCodeAndContinue();
+    } else {
+      Alert.alert(
+        "Confirm Email Address",
+        `We will send a 6-digit verification code to "${sanitizedEmail}". Please make sure you have access to this inbox.`,
+        [
+          { text: "Edit Email", style: "cancel" },
+          { text: "Send Code & Continue", onPress: sendCodeAndContinue },
+        ]
+      );
+    }
+  }
 
     // Validate Password Confirmation
     const matchVal = validatePasswordMatch(password, confirmPassword);
