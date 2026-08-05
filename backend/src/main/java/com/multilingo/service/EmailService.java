@@ -21,7 +21,7 @@ public class EmailService {
         this.mailSender = mailSender;
     }
 
-    public void sendPasswordResetCode(String toEmail, String code) {
+    public boolean sendPasswordResetCode(String toEmail, String code) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
         message.setTo(toEmail);
@@ -31,16 +31,17 @@ public class EmailService {
 
         try {
             mailSender.send(message);
+            return true;
         } catch (Exception e) {
             // Don't let a mail-server failure (e.g. SMTP blocked/unreachable on the
-            // host) take down the whole request — the code is already generated
-            // and logged/stored server-side, so the user can still complete the
-            // flow via the dev-mode code path even if the email never arrives.
+            // host) take down the whole request — the caller falls back to the
+            // dev-mode code path when this returns false.
             log.warn("Failed to send password reset email to {}: {}", toEmail, e.getMessage());
+            return false;
         }
     }
 
-    public void sendRegistrationVerificationCode(String toEmail, String code) {
+    public boolean sendRegistrationVerificationCode(String toEmail, String code) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
         message.setTo(toEmail);
@@ -50,8 +51,10 @@ public class EmailService {
 
         try {
             mailSender.send(message);
+            return true;
         } catch (Exception e) {
             log.warn("Failed to send registration verification email to {}: {}", toEmail, e.getMessage());
+            return false;
         }
     }
 }

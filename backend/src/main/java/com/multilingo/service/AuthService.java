@@ -71,13 +71,12 @@ public class AuthService {
         regCode.setExpiresAt(OffsetDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES));
         registrationVerificationCodeRepository.save(regCode);
 
-        try {
-            emailService.sendRegistrationVerificationCode(email, code);
-            System.out.println("📧 [SMTP EMAIL] Sent registration code to " + email);
-        } catch (Exception e) {
-            System.out.println("🔑 [DEV MODE CODE] Registration verification code for " + email + ": " + code);
-            System.err.println("Failed to send registration email via SMTP: " + e.getMessage());
-        }
+        boolean sent = emailService.sendRegistrationVerificationCode(email, code);
+if (sent) {
+    System.out.println("📧 [SMTP EMAIL] Sent registration code to " + email);
+} else {
+    System.out.println("🔑 [DEV MODE CODE] Registration verification code for " + email + ": " + code);
+}
 
         return new MessageResponse("Verification code sent to " + email);
     }
@@ -192,13 +191,12 @@ public class AuthService {
             resetCode.setExpiresAt(OffsetDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES));
             passwordResetCodeRepository.save(resetCode);
 
-            try {
-                emailService.sendPasswordResetCode(user.getEmail(), code);
-                System.out.println("📧 [SMTP EMAIL] Sent password reset code to " + user.getEmail());
-            } catch (Exception e) {
-                System.out.println("🔑 [DEV MODE CODE] Password reset verification code for " + user.getEmail() + ": " + code);
-                System.err.println("Failed to send password reset email via SMTP: " + e.getMessage());
-            }
+           boolean sent = emailService.sendPasswordResetCode(user.getEmail(), code);
+if (sent) {
+    System.out.println("📧 [SMTP EMAIL] Sent password reset code to " + user.getEmail());
+} else {
+    System.out.println("🔑 [DEV MODE CODE] Password reset verification code for " + user.getEmail() + ": " + code);
+}
         }
 
         // Always the same response, whether or not the account exists.
